@@ -1,3 +1,4 @@
+import {translate,translateMarkup} from './i18n.js';
 export function setupBoardView() {
   const root = document.documentElement;
   const game = document.querySelector('.game');
@@ -7,8 +8,8 @@ export function setupBoardView() {
 
   const panel = document.createElement('nav');
   panel.className = 'game-controls';
-  panel.setAttribute('aria-label', 'Управление полем');
-  panel.innerHTML = `
+  panel.setAttribute('aria-label', translate('Управление полем'));
+  panel.innerHTML = translateMarkup(`
     <div class="expanded-status" aria-live="polite"></div>
     <button type="button" data-action="new" aria-label="Новая партия"><span aria-hidden="true">+</span><small>Новая партия</small></button>
     <button type="button" data-action="undo" aria-label="Отменить ход"><span aria-hidden="true">↶</span><small>Отменить</small></button>
@@ -16,14 +17,14 @@ export function setupBoardView() {
     <button type="button" data-action="rules" aria-label="Как играть"><span aria-hidden="true">?</span><small>Правила</small></button>
     <button type="button" data-action="resign" aria-label="Сдаться"><span aria-hidden="true">⚑</span><small>Сдаться</small></button>
     <button type="button" class="panel-music" data-music-toggle aria-label="Спокойная музыка" aria-pressed="false" title="Спокойная музыка"><span aria-hidden="true">♫</span><small>Музыка</small></button>
-    <button type="button" class="collapse-board" aria-label="Развернуть поле на весь экран" aria-expanded="false"><span aria-hidden="true">⛶</span><small>Развернуть</small></button>`;
+    <button type="button" class="collapse-board" aria-label="Развернуть поле на весь экран" aria-expanded="false"><span aria-hidden="true">⛶</span><small>Развернуть</small></button>`);
   game.insertBefore(panel, document.getElementById('hint'));
   const toggle = panel.querySelector('.collapse-board');
   let returnFocus = toggle;
   const syncView = () => {
     toggle.setAttribute('aria-expanded', String(expanded));
-    toggle.setAttribute('aria-label', expanded ? 'Свернуть поле' : 'Развернуть поле на весь экран');
-    toggle.querySelector('small').textContent = expanded ? 'Свернуть' : 'Развернуть';
+    toggle.setAttribute('aria-label', translate(expanded ? 'Свернуть поле' : 'Развернуть поле на весь экран'));
+    toggle.querySelector('small').textContent = translate(expanded ? 'Свернуть' : 'Развернуть');
   };
   document.querySelector('.history').open = false;
 
@@ -32,7 +33,7 @@ export function setupBoardView() {
     for (const button of mirrors) button.disabled = document.getElementById(button.dataset.action).disabled;
     const status = panel.querySelector('.expanded-status');
     const player = game.dataset.activePlayer;
-    status.textContent = player === 'red' ? (game.dataset.mode==='bot'?'Ход бота':'Ходят красные') : player === 'blue' ? 'Ходят жёлтые' : 'Партия завершена';
+    status.textContent = translate(player === 'red' ? (game.dataset.mode==='bot'?'Ход бота':'Ходят красные') : player === 'blue' ? 'Ходят жёлтые' : 'Партия завершена');
     if(game.dataset.mode==='online')status.textContent=document.querySelector('#turn b')?.textContent||'Сетевая игра';
     status.dataset.player = player;
   };

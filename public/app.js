@@ -9,8 +9,10 @@ import {rulesets,resolveRules,gameRules,rankOf,specialRulesText,repetitionDescri
 import {baseline,levels,validateWeights} from './bot-search.js';
 import {BotClient,loadWeights} from './bot-client.js';
 import {OnlineClient} from './online-client.js';
+import {BOT_SEARCH_VERSION,reportDraft,saveReportDraft,sendBotReport} from './bot-reports.js';
 import {gameRecord,readArchive,storeRecord,downloadRecord} from './game-records.js';
 import {getBoardTheme} from './themes/index.js';
+import {translate,translateMarkup,animalCopy,dateLocale} from './i18n.js';
 document.documentElement.dataset.boardTheme||='classic';
 const $=id=>document.getElementById(id),names={blue:'Жёлтые',red:'Красные'};
 const botMode=document.documentElement.dataset.mode==='bot';
@@ -33,17 +35,17 @@ try{
     meta=data.meta?.id?data.meta:freshMeta();weights=validateWeights(data.weights||baseline,rules);loaded=true;
   }
 }catch{}
-function recordCurrent(){return gameRecord(state,{...meta,mode:onlineMode?'online':botMode?'bot':'local',difficulty,weightsVersion:weights.version});}
+function recordCurrent(){return gameRecord(state,{...meta,mode:onlineMode?'online':botMode?'bot':'local',difficulty,weightsVersion:weights.version,searchVersion:BOT_SEARCH_VERSION});}
 function archiveCurrent(abandoned=false){
   if(!state.history.length)return;
   const record=recordCurrent();
   if(abandoned&&record.result.status==='playing')record.result={status:'abandoned',winner:null,reason:'Начата новая партия'};
-  if(!storeRecord(record))$('saved').textContent='Не удалось сохранить архив. Можно экспортировать партию вручную.';
+  if(!storeRecord(record))patchText($('saved'),'Не удалось сохранить архив. Можно экспортировать партию вручную.');
 }
 function save(){
   if(onlineMode){if(state.status==='finished')archiveCurrent();return;}
   try{localStorage.setItem(key,JSON.stringify({version:1,state,flipped,undo,difficulty,meta,weights}));}
-  catch{$('saved').textContent='Не удалось сохранить партию в этом браузере';}
+  catch{patchText($('saved'),'Не удалось сохранить партию в этом браузере');}
   if(state.status==='finished')archiveCurrent();
 }
 const facingAway=owner=>!botMode&&!onlineMode&&((owner==='red')!==flipped);
@@ -185,8 +187,8 @@ for(const owner of ['red','blue']){
     if(!token){
       token=document.createElement('span');token.className=`piece trophy-token ${opponent}`;
       token.dataset.trophyId=id;token.setAttribute('role','listitem');
-      token.setAttribute('aria-label',`${names[opponent]}: ${animals[a].name}`);
-      token.title=`Захвачено: ${names[opponent].toLowerCase()}, ${animals[a].name.toLowerCase()}`;
+      patchAttribute(token,'aria-label',`${names[opponent]}: ${animals[a].name}`);
+      token.title=translate(`Захвачено: ${names[opponent].toLowerCase()}, ${animals[a].name.toLowerCase()}`);
     }
     patchAttribute(token,'data-facing-away',facingAway(owner));
     updatePieceFace(token,a,false);
@@ -202,10 +204,10 @@ patchAttribute(game,'data-turn-edge',state.status==='playing'?(state.currentPlay
 placeBefore(game,$(flipped?'blue-player':'red-player'),game.firstChild);
 placeBefore(game,$(flipped?'red-player':'blue-player'),game.querySelector('.game-controls')||$('hint'));
 patchAttribute($('turn'),'class','turn '+state.currentPlayer);patchHTML($('turn'),`<div class="turn-orb">${state.status==='finished'?'✦':'↗'}</div><div><b>${state.status==='finished'?(state.winner?'Победили '+names[state.winner].toLowerCase():'Ничья'):botMode&&state.currentPlayer==='red'?'Ход бота':'Ходят '+names[state.currentPlayer].toLowerCase()}</b><small>${state.status==='finished'?state.reason:`Ход ${Math.floor(state.history.length/2)+1} · ${botMode&&state.currentPlayer==='red'?(botError?'Не удалось получить ответ':thinking?'Обдумывает продолжение…':'Готовится к ходу'):selected?animals[state.pieces.find(p=>p.id===selected).animal].name:'Выберите свою фигуру'}`}</small></div>`);
-$('hint').textContent=state.status==='finished'?state.reason:selected?`${animals[state.pieces.find(p=>p.id===selected).animal].name}: ${moves.length?'выберите подсвеченную клетку':'нет доступных ходов — выберите другую фигуру'}`:`Нажмите на ${state.currentPlayer==='blue'?'жёлтую':'красную'} фигуру, чтобы увидеть доступные ходы`;
-if(botMode&&state.status==='playing'&&state.currentPlayer==='red')$('hint').textContent=botError?'Не удалось рассчитать ход. Повторите попытку или отмените свой ход.':'Бот обдумывает ход. Можно отменить свой ход или начать новую партию.';
+patchText($('hint'),state.status==='finished'?state.reason:selected?`${animals[state.pieces.find(p=>p.id===selected).animal].name}: ${moves.length?'выберите подсвеченную клетку':'нет доступных ходов — выберите другую фигуру'}`:`Нажмите на ${state.currentPlayer==='blue'?'жёлтую':'красную'} фигуру, чтобы увидеть доступные ходы`);
+if(botMode&&state.status==='playing'&&state.currentPlayer==='red')patchText($('hint'),botError?'Не удалось рассчитать ход. Повторите попытку или отмените свой ход.':'Бот обдумывает ход. Можно отменить свой ход или начать новую партию.');
 $('bot-retry').hidden=!botError;
-$('session-rules').textContent=`${gameRules(state).name} · версия ${gameRules(state).version}${botMode?' · '+levels[difficulty].name+' бот':''}`;
+patchText($('session-rules'),`${gameRules(state).name} · версия ${gameRules(state).version}${botMode?' · '+levels[difficulty].name+' бот':''}`);
 $('count').textContent=state.history.length;patchHTML($('history'),state.history.length?state.history.map((m,i)=>`<li>${i+1}. ${animals[m.animal].emoji} ${coords(...m.from)} → ${coords(...m.to)} ${m.capture?'× '+animals[m.capture].emoji:''}</li>`).reverse().join(''):'<li class="empty">Первый ход — начало истории.</li>');$('undo').disabled=onlineMode?(!onlineReady()||!!onlineRoom?.proposal||!state.history.some(m=>m.owner===humanOwner)):!undo.length;$('resign').disabled=state.status!=='playing'||(onlineMode&&!onlineReady());
 if(onlineMode){$('new').disabled=!onlineReady()||!!onlineRoom?.proposal;updateOnlineUI();}document.querySelectorAll('[data-animal]').forEach(button=>{patchText(button.querySelector('b'),rankOf(state,button.dataset.animal));});sizeTrophies();if(persist)save();}
 async function transition(update,options={}){
@@ -250,7 +252,7 @@ async function clickCell(p,x,y){
   selected=p?.owner===state.currentPlayer?(selected===p.id?null:p.id):null;
   render({persist:false});
 }
-function modal(html,viewer=null,kind=null){$('dialog-content').innerHTML=html;$('dialog').classList.toggle('facing-away',!!viewer&&facingAway(viewer));$('dialog').classList.toggle('animal-dialog',kind==='animal');if(!$('dialog').open)$('dialog').showModal();}
+function modal(html,viewer=null,kind=null){$('dialog-content').innerHTML=translateMarkup(html);$('dialog').classList.toggle('facing-away',!!viewer&&facingAway(viewer));$('dialog').classList.toggle('animal-dialog',kind==='animal');if(!$('dialog').open)$('dialog').showModal();}
 const animalNotes={
   elephant:{intro:'Самая сильная фигура на поле. Берёт любое животное, но даже ему стоит опасаться маленькой крысы.',ability:'Ходит по суше на одну клетку. В нашей версии слон и крыса могут съесть друг друга. Крыса может атаковать слона и из воды на берег.',historyTitle:'Как взвесить слона',history:'В китайском предании маленький Цао Чун решил задачу, с которой не справились взрослые: как взвесить огромного слона без больших весов? Он предложил завести слона в лодку и отметить уровень воды на борту. Затем слона вывели, а лодку наполнили камнями до той же отметки. Оставалось взвесить камни по отдельности и сложить их вес — столько же весил слон.',source:'https://public.websites.umich.edu/~dporter/sampler/elephant_trans.html',sourceLabel:'Цао Чун взвешивает слона — перевод на сайте Мичиганского университета ↗'},
   lion:{intro:'Сильный охотник, который умеет быстро менять берег и угрожать далёким клеткам.',ability:'Берёт животных силой до 7 включительно. Перепрыгивает реку по прямой — вдоль или поперёк. Любая крыса в воде на пути блокирует прыжок; на клетке приземления можно захватить доступного по силе соперника.',historyTitle:'Гость из Самарканда',history:'Львы не водились в Китае, но стали знаменитыми каменными стражами входов. В 635 году китайскому императору подарили настоящего льва из Самарканда. По описанию музея Миннеаполиса, возможность увидеть живого зверя изменила работу скульпторов: львы стали выглядеть более естественными, сильными и подвижными. Пара таких стражей VIII века сохранилась в музейной коллекции.',source:'https://collections.artsmia.org/art/105465/guardian-lion-china',sourceLabel:'Лев-страж и история подарка — Институт искусств Миннеаполиса ↗'},
@@ -266,7 +268,7 @@ const dogHistoryPhotos=[
   {image:'/assets/history/han-dog-met-44319.webp',title:'Фигурка стоящей собаки',date:'I–II века, Восточная Хань',inventory:'1994.605.18',source:'https://www.metmuseum.org/art/collection/search/44319'}
 ];
 function showAnimal(id){
-  const animal={...animals[id],rank:rankOf(state,id)},note={...animalNotes[id]};
+  const animal={...animals[id],rank:rankOf(state,id)},note={...animalNotes[id],...animalCopy(id)};
   if(gameRules(state).id!=='battle'){
     if(['rat','elephant'].includes(id))note.ability=specialRulesText(state);
     if(id==='elephant')note.intro='Самая сильная фигура на поле, но в классической редакции слон не может взять крысу вне своей ловушки.';
@@ -299,7 +301,32 @@ function newGame(preferredRules=gameRules(state).id,preferredDifficulty=difficul
     $('dialog').close();startGame(form.get('rules'),botMode?form.get('difficulty'):'medium');
   };
 }
-function showResult(){modal(`<div class="win-emoji">${state.winner?'🏆':'🤝'}</div><h2>${state.winner?'Победили '+names[state.winner].toLowerCase()+'!':'Ничья'}</h2><p>${state.reason}. Сыграем ещё одну?</p><div class="dialog-actions"><button id="again" class="primary">Новая партия</button><button id="look">Посмотреть поле</button></div>`,state.winner);$('again').onclick=()=>{$('dialog').close();newGame();};$('look').onclick=()=>$('dialog').close();}
+function showResult(){
+  const sent=botMode&&reportDraft(meta.id).sent;
+  modal(`<div class="win-emoji">${state.winner?'🏆':'🤝'}</div><h2>${state.winner?'Победили '+names[state.winner].toLowerCase()+'!':'Ничья'}</h2><p>${state.reason}. Сыграем ещё одну?</p><div class="dialog-actions"><button id="again" class="primary">Новая партия</button><button id="look">Посмотреть поле</button></div>${botMode?`<button type="button" id="share-bot-game" class="share-bot-game" ${sent?'disabled':''}>${sent?'Партия отправлена ✓':'Поделиться партией ↗'}</button>`:''}`,state.winner);
+  $('again').onclick=()=>{$('dialog').close();newGame();};$('look').onclick=()=>$('dialog').close();
+  if(botMode&&!sent)$('share-bot-game').onclick=()=>showBotReport(recordCurrent());
+}
+function showBotReport(record){
+  const draft=reportDraft(record.id);
+  modal('<h2>Поделиться партией</h2><p>Отправьте партию разработчику, чтобы помочь улучшить бота.</p><form id="bot-report-form" class="bot-report-form"><label for="report-comment">Комментарий <span>необязательно</span></label><textarea id="report-comment" maxlength="1000" rows="4" placeholder="Что было интересно или что бот сделал странно?"></textarea><p class="report-disclosure">Отправим ходы партии, правила, результат, сложность и версии бота вместе с комментарием. Запись будет доступна разработчику, без публичной ссылки.</p><div class="dialog-actions"><button type="submit" id="send-report" class="primary">Отправить разработчику</button><button type="button" id="report-back">Назад</button></div><p id="report-status" role="status" aria-live="polite"></p></form>');
+  const form=$('bot-report-form'),comment=$('report-comment'),submit=$('send-report'),status=$('report-status');
+  comment.value=draft.comment;
+  comment.oninput=()=>saveReportDraft({id:record.id,comment:comment.value,sent:false});
+  $('report-back').onclick=showResult;
+  form.onsubmit=async event=>{
+    event.preventDefault();if(submit.disabled)return;
+    const message=comment.value;submit.disabled=true;comment.disabled=true;patchText(status,'Отправляем партию…');
+    try{
+      await sendBotReport(record,message);
+      patchText(status,'Партия отправлена. Спасибо!');patchText(submit,'Отправлено ✓');
+      if(form.isConnected){patchText($('report-back'),'Готово');$('report-back').focus();}
+    }catch(error){
+      patchText(status,error.name==='TimeoutError'||error.name==='TypeError'?'Не удалось связаться с сервером. Комментарий сохранён; попробуйте ещё раз.':error.message);
+      submit.disabled=false;comment.disabled=false;patchText(submit,'Повторить отправку');
+    }
+  };
+}
 $('new').onclick=()=>newGame();
 $('undo').onclick=async()=>{
   if(onlineMode){onlineAction({type:'undo'});return;}
@@ -317,11 +344,11 @@ $('bot-retry').onclick=()=>runBot();
 $('export-game').onclick=()=>downloadRecord(recordCurrent(),`battle-${meta.id}.json`);
 $('open-archive').onclick=()=>{
   const records=readArchive();
-  modal(`<h2>Сохранённые партии</h2><p>До 50 последних записей хранятся только в этом браузере. Экспорт сохранит ходы, правила, результат и версию бота.</p><div class="archive-list">${records.length?records.map((r,i)=>`<button type="button" data-record="${i}"><span>${new Date(r.createdAt).toLocaleDateString('ru-RU')} · ${r.mode==='online'?'По сети':r.mode==='bot'?'С ботом':'Вдвоём'} · ${r.moves.length} полуходов</span><small>${r.result.status==='abandoned'?'Не завершена':r.result.winner?names[r.result.winner]+' победили':'Ничья'} · Скачать JSON ↗</small></button>`).join(''):'<p>Здесь появятся завершённые партии и записи при начале новой игры.</p>'}</div>`);
+  modal(`<h2>Сохранённые партии</h2><p>До 50 последних записей хранятся только в этом браузере. Экспорт сохранит ходы, правила, результат и версию бота.</p><div class="archive-list">${records.length?records.map((r,i)=>`<button type="button" data-record="${i}"><span>${new Date(r.createdAt).toLocaleDateString(dateLocale)} · ${r.mode==='online'?'По сети':r.mode==='bot'?'С ботом':'Вдвоём'} · ${r.moves.length} полуходов</span><small>${r.result.status==='abandoned'?'Не завершена':r.result.winner?names[r.result.winner]+' победили':'Ничья'} · Скачать JSON ↗</small></button>`).join(''):'<p>Здесь появятся завершённые партии и записи при начале новой игры.</p>'}</div>`);
   $('dialog-content').querySelectorAll('[data-record]').forEach(button=>button.onclick=()=>downloadRecord(records[Number(button.dataset.record)],`battle-${records[Number(button.dataset.record)].id}.json`));
 };
 $('close').onclick=()=>$('dialog').close();$('dialog').addEventListener('click',e=>{if(e.target===$('dialog')&&(e.offsetX<0||e.offsetY<0||e.offsetX>$('dialog').clientWidth||e.offsetY>$('dialog').clientHeight))$('dialog').close();});
-$('rules').onclick=()=>modal(`<div class="eyebrow">${gameRules(state).name} · ВЕРСИЯ ${gameRules(state).version}</div><h2>Добраться до логова</h2><p>${onlineMode?'Два игрока подключены по ссылке. Каждый видит все фишки обращёнными к себе.':botMode?'Вы играете за жёлтых против бота. Все фишки обращены к вам.':'Два игрока сидят друг напротив друга.'} Первыми ходят жёлтые. Нажмите на животное, затем на подсвеченную клетку.</p><ul><li><b>Ход:</b> одна клетка по вертикали или горизонтали. Свои фигуры и своё логово занимать нельзя.</li><li><b>Захват:</b> сильный берёт слабого или равного. Сила указана на фигуре.</li><li><b>Особенности выбранных правил:</b> ${specialRulesText(state)}</li><li><b>Вода:</b> плавает только крыса. Лев и тигр прыгают через реку; любая крыса на линии прыжка блокирует его.</li><li><b>Ловушка:</b> в чужой ловушке сила становится 0. После выхода возвращается.</li><li><b>Победа:</b> войдите в чужое логово, захватите всех зверей или лишите соперника ходов.</li><li><b>Ничья:</b> ${repetitionDescription(state).toLowerCase()} с той же стороной хода или 100 полуходов без захвата.</li></ul><p>Правила фиксируются на партию. ${botMode?'Отмена возвращает ваш ход вместе с ответом бота.':'Отменяйте ходы по согласию обоих игроков.'} ${onlineMode?'Ходы хранятся на сервере комнаты. Отмена и новая партия — по согласию друга. Комната закрывается после 7 дней без действий.':'Ходы сохраняются только в браузере.'}</p><p class="rules-reference"><a href="https://www.ymimports.com/pages/how-to-play-jungle" target="_blank" rel="noopener noreferrer">Редакция Yellow Mountain Imports ↗</a><small>Для обоих наборов у нас жёлтые начинают первыми; общие условия завершения и ничьей указаны выше.</small></p>`);
+$('rules').onclick=()=>modal(`<div class="eyebrow">${gameRules(state).name} · ВЕРСИЯ ${gameRules(state).version}</div><h2>Добраться до логова</h2><p>${onlineMode?'Два игрока подключены по ссылке. Каждый видит все фишки обращёнными к себе.':botMode?'Вы играете за жёлтых против бота. Все фишки обращены к вам.':'Два игрока сидят друг напротив друга.'} Первыми ходят жёлтые. Нажмите на животное, затем на подсвеченную клетку.</p><ul><li><b>Ход:</b> одна клетка по вертикали или горизонтали. Свои фигуры и своё логово занимать нельзя.</li><li><b>Захват:</b> сильный берёт слабого или равного. Сила указана на фигуре.</li><li><b>Особенности выбранных правил:</b> ${specialRulesText(state)}</li><li><b>Вода:</b> плавает только крыса. Лев и тигр прыгают через реку; любая крыса на линии прыжка блокирует его.</li><li><b>Ловушка:</b> в чужой ловушке сила становится 0. После выхода возвращается.</li><li><b>Победа:</b> войдите в чужое логово, захватите всех зверей или лишите соперника ходов.</li><li><b>Ничья:</b> ${repetitionDescription(state).toLowerCase()} с той же стороной хода или 100 полуходов без захвата.</li></ul><p>Правила фиксируются на партию. ${botMode?'Отмена возвращает ваш ход вместе с ответом бота.':'Отменяйте ходы по согласию обоих игроков.'} ${onlineMode?'Ходы хранятся на сервере комнаты. Отмена и новая партия — по согласию друга. Комната закрывается после 7 дней без действий.':botMode?'Партия сохраняется в браузере. После завершения её можно добровольно отправить разработчику вместе с комментарием.':'Ходы сохраняются только в браузере.'}</p><p class="rules-reference"><a href="https://www.ymimports.com/pages/how-to-play-jungle" target="_blank" rel="noopener noreferrer">Редакция Yellow Mountain Imports ↗</a><small>Для обоих наборов у нас жёлтые начинают первыми; общие условия завершения и ничьей указаны выше.</small></p>`);
 $('animals').innerHTML=Object.entries(animals).reverse().map(([id,a])=>`<button type="button" class="animal-row" data-animal="${id}" aria-haspopup="dialog" aria-label="${a.name}: открыть описание" title="${a.name} — особенности и возможности"><span class="emoji" aria-hidden="true">${animalPortrait(id)}</span><span class="animal-name">${a.name}${['lion','tiger','rat'].includes(id)?`<small>${id==='rat'?'ПЛАВАЕТ':'ПРЫГАЕТ ЧЕРЕЗ РЕКУ'}</small>`:''}</span><b>${a.rank}</b><span class="animal-open" aria-hidden="true">↗</span></button>`).join('');
 $('animals').addEventListener('click',event=>{const button=event.target.closest('button[data-animal]');if(button)showAnimal(button.dataset.animal);});
 $('terrain-guide').innerHTML=Object.entries(terrainEntries).map(([id,entry])=>`<button type="button" class="animal-row terrain-row" data-terrain="${id}" aria-haspopup="dialog" aria-label="${entry.name}: открыть описание"><span class="emoji terrain-guide-icon" aria-hidden="true">${terrainGuideIcon(id)}</span><span class="animal-name">${entry.name}</span><span class="animal-open" aria-hidden="true">↗</span></button>`).join('');
@@ -360,7 +387,7 @@ function updateOnlineUI(){
   $('board').inert=covered||!!proposal;
   patchText($('waiting-title'),onlineRoom?'Ожидаем игрока':'Открываем комнату…');
   $('preview-board').disabled=!onlineRoom;
-  $('online-detail').textContent=humanOwner?`Вы — ${names[humanOwner].toLowerCase()}. ${!joined?'Отправьте ссылку другу.':onlineRoom.online?.[other(humanOwner)]?'Друг за доской.':'Друг сейчас не подключён. Его место сохранено.'}`:joined?'Оба места заняты. Вернитесь в браузер, где вы начали игру.':'Подключаем вас к игре автоматически.';
+  patchText($('online-detail'),humanOwner?`Вы — ${names[humanOwner].toLowerCase()}. ${!joined?'Отправьте ссылку другу.':onlineRoom.online?.[other(humanOwner)]?'Друг за доской.':'Друг сейчас не подключён. Его место сохранено.'}`:joined?'Оба места заняты. Вернитесь в браузер, где вы начали игру.':'Подключаем вас к игре автоматически.');
   const proposalWasHidden=$('online-proposal').hidden;
   const proposalHadFocus=$('online-proposal').contains(document.activeElement);
   $('online-proposal').hidden=!proposal;
@@ -417,7 +444,7 @@ if(onlineMode){
   $('invite-friend').onclick=async()=>{
     const url=online.inviteLink();
     try{
-      if(navigator.share)await navigator.share({title:'Битва зверей — сыграем?',url});
+      if(navigator.share)await navigator.share({title:translate('Битва зверей — сыграем?'),url});
       else {await navigator.clipboard.writeText(url);patchText($('online-status'),'Ссылка скопирована. Отправьте её другу.');}
     }catch(error){
       if(error.name==='AbortError')return;

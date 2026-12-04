@@ -1,6 +1,7 @@
 // Modern Chinese-inspired music, not a historical field recording.
 // Guzheng City — Kevin MacLeod (incompetech.com), CC BY 4.0.
 // See docs/music.md for the original source, attribution and web conversion.
+import {translate} from './i18n.js';
 export function setupMusic(){
   const buttons=[...document.querySelectorAll('#music-toggle, [data-music-toggle]')];
   const audio=document.getElementById('garden-music');
@@ -30,7 +31,7 @@ export function setupMusic(){
     audio.removeAttribute('src');
     audio.load();
     update('off');
-    status.textContent='Музыка не загрузилась. Нажмите на ноту, чтобы попробовать ещё раз.';
+    status.textContent=translate('Музыка не загрузилась. Нажмите на ноту, чтобы попробовать ещё раз.');
   }
   async function play(turn){
     clearTimeout(pauseTimer);
@@ -55,7 +56,7 @@ export function setupMusic(){
       if(turn!==revision||!wanted)return;
       fade(volume);
       update('on');
-      status.textContent='Спокойная музыка включена.';
+      status.textContent=translate('Спокойная музыка включена.');
     }catch{failed(turn);}
   }
   for(const button of buttons)button.addEventListener('click',()=>{
@@ -65,7 +66,7 @@ export function setupMusic(){
     if(wanted){play(turn);return;}
     fade(0);
     update('off');
-    status.textContent='Спокойная музыка выключена.';
+    status.textContent=translate('Спокойная музыка выключена.');
     pauseTimer=setTimeout(()=>{if(!wanted)audio.pause();},250);
   });
   audio.addEventListener('error',()=>failed(revision));

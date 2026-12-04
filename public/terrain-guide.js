@@ -1,6 +1,7 @@
 import {gameRules,specialRulesText} from './rulesets.js';
 import {terrainIcon} from './terrain-art.js';
 import {getBoardTheme} from './themes/index.js';
+import {terrainCopy} from './i18n.js';
 
 // Mechanics remain independent of the visual theme and its cultural stories.
 export const terrainEntries={
@@ -14,7 +15,7 @@ export function terrainGuideIcon(id,detail=false){
 }
 
 export function terrainGuideMarkup(id,themeId='classic',state=null){
-  const entry=terrainEntries[id]?{...terrainEntries[id]}:null;
+  const entry=terrainEntries[id]?{...terrainEntries[id],...terrainCopy(id)}:null;
   if(entry&&id==='river'&&state&&gameRules(state).id!=='battle')entry.rules='Только крыса плавает. Лев и тигр прыгают через реку, если на пути нет крысы. '+specialRulesText(state);
   if(!entry)return null;
   const theme=getBoardTheme(themeId),story=theme?.terrain[id];

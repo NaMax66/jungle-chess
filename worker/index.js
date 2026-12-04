@@ -1,6 +1,7 @@
 import {DurableObject} from 'cloudflare:workers';
 import {createRoom,applyAction,publicRoom,mintToken,tokenHash,ROOM_TTL} from './room-core.js';
 import {rulesets} from '../public/rulesets.js';
+export {BotReports} from './bot-reports.js';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export class GameRoom extends DurableObject{
   constructor(ctx,env){
@@ -84,10 +85,12 @@ export class GameRoom extends DurableObject{
 export default {
   async fetch(request,env){
     const url=new URL(request.url);
-    if(!url.pathname.startsWith('/api/rooms'))return env.ASSETS.fetch(request);
+    const reportRoute=url.pathname==='/api/bot-reports';
+    if(!reportRoute&&!url.pathname.startsWith('/api/rooms'))return env.ASSETS.fetch(request);
     const origin=request.headers.get('Origin');
     if(origin&&origin!==url.origin)return json({error:'Запрос с другого сайта запрещён.'},403);
     try{
+      if(reportRoute)return await env.BOT_REPORTS.get(env.BOT_REPORTS.idFromName('inbox-v1')).fetch(request);
       if(url.pathname==='/api/rooms'&&request.method==='POST'){
         if(Number(request.headers.get('Content-Length'))>2048)return json({error:'Запрос слишком большой.'},413);
         const body=await request.json();
@@ -99,6 +102,6 @@ export default {
       const match=url.pathname.match(/^\/api\/rooms\/([0-9a-f-]{36})\/(state|join|connect)$/);
       if(!match)return json({error:'Комната не найдена.'},404);
       return await env.ROOMS.get(env.ROOMS.idFromName(match[1])).fetch(request);
-    }catch(error){return json({error:'Не удалось обработать запрос комнаты.'},error instanceof SyntaxError?400:503);}
+    }catch(error){return json({error:reportRoute?'Не удалось сохранить партию. Попробуйте ещё раз.':'Не удалось обработать запрос комнаты.'},error instanceof SyntaxError?400:503);}
   }
 };

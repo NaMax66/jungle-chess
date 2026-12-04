@@ -1,0 +1,23 @@
+.language-switch { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; padding: 3px; border: 1px solid #ad96754d; border-radius: 5px; background: #ede4d44d; }
+.language-switch button { min-width: 32px; min-height: 32px; padding: 5px 7px; border: 0; border-radius: 3px; background: transparent; color: var(--muted-ink, #746c61); font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .5px; }
+.language-switch button[aria-pressed=true] { background: var(--ink, #302b25); color: var(--paper, #f6f0e4); box-shadow: 0 1px 3px #302b2520; }
+.language-switch button:hover:not([aria-pressed=true]) { color: var(--red); background: #b9944f1a; }
+html[lang=en] .brand { letter-spacing: 1.6px; }
+.lobby header .language-switch { margin-left: 20px; }
+@media(max-width:700px) {
+  header { flex-wrap: wrap; row-gap: 10px; }
+  header .brand { font-size: 14px; gap: 7px; }
+  header .brand-icon { font-size: 28px; }
+  header .header-actions { gap: 6px; margin-left: auto; }
+  header .header-actions #rules { font-size: 10px; }
+  header .header-actions #rules span { margin-left: 5px; }
+  header .music-toggle { width: 32px; height: 34px; }
+  header .language-switch { padding: 2px; gap: 0; }
+  .language-switch button { min-width: 29px; min-height: 32px; padding: 4px; font-size: 10px; }
+  html[lang=en] .brand { font-size: 12px; letter-spacing: 1px; }
+  html[lang=en] .brand small { font-size: 8px; letter-spacing: 2px; }
+  .lobby header { flex-wrap: wrap; gap: 12px; }
+  .lobby header .language-switch { margin-left: auto; }
+  .lobby header .lobby-caption { flex-basis: 100%; order: 1; }
+}
+@media(max-width:380px) { header { padding-left: 3%; padding-right: 3%; } header .header-actions { gap: 5px; } .brand { gap: 7px; } .brand-icon { font-size: 28px; } header .music-toggle { width: 31px; } }

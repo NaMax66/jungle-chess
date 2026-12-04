@@ -1,9 +1,9 @@
 import {initial,move} from './engine.js';
 import {gameRules,resolveRules} from './rulesets.js';
-// Local-only portable records. No telemetry, account IDs or network submission.
+// Portable local archive. A finished bot record can be explicitly shared via bot-reports.js.
 export const archiveKey='jungle-chess-archive-v1';
-export function gameRecord(state,{id,mode='local',difficulty=null,createdAt,weightsVersion=null}){
-  return {schemaVersion:1,engineVersion:1,id,mode,createdAt,finishedAt:new Date().toISOString(),rules:resolveRules(gameRules(state)),bot:mode==='bot'?{difficulty,weightsVersion}:null,moves:state.history.map(m=>({id:m.id,from:[...m.from],to:[...m.to],capture:m.capture})),result:{status:state.status,winner:state.winner,reason:state.reason},finalPosition:state.pieces.map(p=>({...p}))};
+export function gameRecord(state,{id,mode='local',difficulty=null,createdAt,weightsVersion=null,searchVersion=null}){
+  return {schemaVersion:1,engineVersion:1,id,mode,createdAt,finishedAt:new Date().toISOString(),rules:resolveRules(gameRules(state)),bot:mode==='bot'?{difficulty,weightsVersion,searchVersion}:null,moves:state.history.map(m=>({id:m.id,from:[...m.from],to:[...m.to],capture:m.capture})),result:{status:state.status,winner:state.winner,reason:state.reason},finalPosition:state.pieces.map(p=>({...p}))};
 }
 export function readArchive(storage=localStorage){
   try{const items=JSON.parse(storage.getItem(archiveKey)||'[]');return Array.isArray(items)?items.slice(0,50):[];}catch{return [];}

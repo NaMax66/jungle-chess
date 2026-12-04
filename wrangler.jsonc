@@ -10,7 +10,8 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/api/rooms",
-      "/api/rooms/*"
+      "/api/rooms/*",
+      "/api/bot-reports"
     ]
   },
   "main": "worker/index.js",
@@ -19,6 +20,10 @@
       {
         "name": "ROOMS",
         "class_name": "GameRoom"
+      },
+      {
+        "name": "BOT_REPORTS",
+        "class_name": "BotReports"
       }
     ]
   },
@@ -28,6 +33,10 @@
       "new_sqlite_classes": [
         "GameRoom"
       ]
+    },
+    {
+      "tag": "bot-reports-v1",
+      "new_sqlite_classes": ["BotReports"]
     }
   ]
 }

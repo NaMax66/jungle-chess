@@ -1,3 +1,4 @@
+import {translate} from './i18n.js';
 import winter from './themes/winter.js';
 
 // Keep both theme layers stable when the player switches the board's theme.
@@ -74,8 +75,8 @@ export function setupWaterMotion() {
     const active = preference === 'on' || (preference !== 'off' && !media.matches);
     document.documentElement.dataset.waterMotion = active ? 'on' : 'off';
     button.setAttribute('aria-pressed', String(active));
-    button.textContent = active ? '≈ Волны: в движении' : '≈ Волны: без движения';
-    button.title = active ? 'Остановить движение воды' : 'Включить движение воды';
+    button.textContent = translate(active ? '≈ Волны: в движении' : '≈ Волны: без движения');
+    button.title = translate(active ? 'Остановить движение воды' : 'Включить движение воды');
   };
   button.addEventListener('click', () => {
     preference = document.documentElement.dataset.waterMotion === 'on' ? 'off' : 'on';

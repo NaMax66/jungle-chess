@@ -8,7 +8,7 @@ const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/ja
 const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://localhost');
-    if(url.pathname.startsWith('/api/rooms')){
+    if(url.pathname.startsWith('/api/rooms')||url.pathname==='/api/bot-reports'){
       const proxy=http.request({hostname:'127.0.0.1',port:8787,path:req.url,method:req.method,headers:req.headers},upstream=>{res.writeHead(upstream.statusCode,upstream.headers);upstream.pipe(res);});
       proxy.on('error',()=>{res.writeHead(503,{'Content-Type':'application/json'}).end(JSON.stringify({error:'Локальный сервер комнат не запущен. Выполните npm run dev:rooms.'}));});req.pipe(proxy);return;
     }

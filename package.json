@@ -10,7 +10,9 @@
     "preview": "node server.mjs --dist",
     "test": "node --test",
     "dev:rooms": "wrangler dev --port 8787",
-    "test:rooms": "node scripts/check-rooms.mjs"
+    "test:rooms": "node scripts/check-rooms.mjs",
+    "test:reports": "node scripts/check-bot-reports.mjs",
+    "export:reports": "node scripts/export-bot-reports.mjs"
   },
   "engines": {
     "node": ">=22"
