@@ -1,43 +1,46 @@
-# Комнаты на Cloudflare: первая версия
+# Cloudflare rooms: first version
 
-Проверено 30 октября 2026 года: в панели аккаунта для Workers выбран **Free**. Настройки подписки не менялись. Прямого деплоя из локальной среды не было.
+**English** | [Русский](cloudflare-rooms.ru.md)
 
-## Возможности и лимиты
+Verified on October 30, 2026: the account dashboard shows the **Free** Workers plan. Subscription settings were not changed. There was no direct deployment from the local environment.
 
-SQLite-backed Durable Objects доступны на Workers Free. Один объект координирует одну комнату; два WebSocket-клиента получают подтверждённую сервером позицию. Используется Hibernation API (`ctx.acceptWebSocket`), без серверных интервалов. Клиентский ping/pong обрабатывается через `setWebSocketAutoResponse`.
+## Capabilities and limits
 
-Лимиты Free по официальной документации на дату проверки:
+SQLite-backed Durable Objects are available on Workers Free. One object coordinates one room; two WebSocket clients receive the server-confirmed position. The Hibernation API (`ctx.acceptWebSocket`) is used, without server intervals. Client ping/pong is handled through `setWebSocketAutoResponse`.
 
-- Workers: 100 000 запросов в сутки, 10 мс CPU на вызов.
-- Durable Objects: 100 000 учитываемых запросов в сутки, 13 000 GB-s активного времени в сутки.
-- SQLite для DO: 5 млн прочитанных и 100 000 записанных строк в сутки, 5 ГБ суммарного хранения.
-- Для учёта запросов входящие WebSocket-сообщения считаются 20:1; исходящие сообщения не тарифицируются как запросы. Подключение требует отдельного запроса.
-- При исчерпании бесплатного лимита соответствующие операции начинают возвращать ошибки; автоматического перехода на платный план нет. Лимиты аккаунта разделяются с другими проектами.
+Free limits according to official documentation on the verification date:
 
-Это подходящая стартовая архитектура для пошаговой игры, но число одновременно обслуживаемых партий нужно оценивать по фактической нагрузке. Дополнительные D1, R2, отдельный VPS и mctl для этого режима не нужны. Статические ресурсы идут через Workers Static Assets, Worker-first маршрутизация ограничена `/api/rooms` и `/api/rooms/*`.
+- Workers: 100,000 requests per day, 10 ms CPU per invocation.
+- Durable Objects: 100,000 counted requests per day, 13,000 GB-s of active duration per day.
+- DO SQLite: 5 million rows read and 100,000 rows written per day, 5 GB total storage.
+- For request accounting, incoming WebSocket messages count at a 20:1 ratio; outgoing messages are not billed as requests. Connecting requires a separate request.
+- Once a free limit is exhausted, the corresponding operations start returning errors; there is no automatic upgrade to a paid plan. Account limits are shared with other projects.
 
-Источники:
+This is a suitable starting architecture for a turn-based game, but concurrent game capacity must be assessed from actual load. Additional D1, R2, a separate VPS and mctl are unnecessary for this mode. Static resources use Workers Static Assets; Worker-first routing is limited to `/api/rooms` and `/api/rooms/*`.
+
+Sources:
+
 - https://developers.cloudflare.com/workers/platform/pricing/
 - https://developers.cloudflare.com/durable-objects/platform/pricing/
 - https://developers.cloudflare.com/durable-objects/best-practices/websockets/
 - https://developers.cloudflare.com/durable-objects/examples/websocket-hibernation-server/
 - https://developers.cloudflare.com/workers/static-assets/routing/worker-script/
 
-## Область первой версии
+## First-version scope
 
-- Лобби → создать комнату с выбранными правилами → поделиться ссылкой → второй игрок автоматически занимает свободное место при открытии приглашения. Сохранённый ключ возвращает игрока на его прежнее место; заполненная комната не выдаёт новых мест.
-- Пока второе место свободно, доска размыта: «Ожидаем игрока» и «Посмотреть доску». Просмотр снимает размытие, но ходы доступны только после присоединения друга. Кнопка приглашения исчезает после занятия второго места и не возвращается при временном отключении игрока.
-- Создатель — жёлтые, второй игрок — красные. Первый ход жёлтых. Каждому все портреты обращены к нему; красный игрок видит перевёрнутую доску.
-- Регистрации, чата, каталога, паролей, часов и зрительских подключений нет. Оба занятых места не позволяют третьему игроку сесть за доску.
-- Пароль и публичный каталог — отдельный будущий этап. Ссылка на комнату не содержит личного ключа места.
-- Сервер выдаёт случайный ключ места; браузер хранит его отдельно по комнате. В объекте хранится только SHA-256 ключа. WebSocket подтверждает место первым auth-сообщением; ключ не попадает в URL.
-- При перезагрузке того же браузера используется то же место. Новая вкладка с тем же ключом заменяет старое подключение. После удаления данных браузера автоматическое восстановление места невозможно.
-- Общий движок проверяет ход на сервере. Клиент не изменяет позицию оптимистически. Монотонная revision отклоняет устаревшие действия.
-- Отмена откатывает собственный последний ход инициатора и все ответы после него, по согласию соперника. Новая партия тоже требует согласия, сохраняет стороны и снимок правил. Сдаться можно самостоятельно.
-- Комната и её текущая партия хранятся на сервере до 7 дней без игровых действий. Продление срока — при входе второго игрока и принятом действии, не при heartbeat. Alarm удаляет комнату и закрывает соединения.
-- Завершённые партии и прерванные согласованной новой игрой записи попадают в локальный архив участников. Серверная история комнат нужна только для синхронизации/отмены, обучения и аналитики комнат нет. Локальный режим и бот не отправляют ходы в комнаты. Отдельная добровольная отправка завершённой бот-партии описана в [../bot-reports.md](../bot-reports.md).
+- Lobby → create a room with the selected rules → share the link → the second player automatically takes the free seat when opening the invitation. A saved key returns a player to their previous seat; a full room does not issue new seats.
+- While the second seat is free, the board is blurred with “Waiting for a player” and “View board.” Viewing removes the blur, but moves are available only after a friend joins. The invite button disappears once the second seat is taken and does not return if a player temporarily disconnects.
+- The creator is yellow; the second player is red. Yellow moves first. All portraits face the viewing player; the red player sees a rotated board.
+- No registration, chat, directory, passwords, clocks or spectator connections. When both seats are occupied, a third player cannot sit at the board.
+- Passwords and a public directory are a separate future stage. Room links do not contain private seat keys.
+- The server issues a random seat key; the browser stores it separately for each room. The object stores only its SHA-256 hash. A WebSocket authenticates the seat with its first auth message; the key never appears in the URL.
+- Reloading the same browser uses the same seat. A new tab with the same key replaces the old connection. Automatic seat recovery is impossible after browser data is deleted.
+- The shared engine validates moves on the server. The client does not update the position optimistically. A monotonic revision rejects stale actions.
+- Undo rolls back the initiator's own last move and every reply after it, with the opponent's consent. A new game also requires consent and preserves sides and the rules snapshot. A player may resign independently.
+- The room and its current game remain on the server for up to 7 days without gameplay actions. Joining the second player and accepted actions extend the expiry; heartbeats do not. An alarm deletes the room and closes connections.
+- Completed games and records interrupted by an agreed new game enter the participants' local archives. Server room history is only for synchronization/undo; there is no room training or analytics. Local and bot modes do not send moves to rooms. Separate voluntary submission of completed bot games is described in [../bot-reports.md](../bot-reports.md).
 
-## Локальная проверка
+## Local verification
 
 ```sh
 npm install
@@ -46,16 +49,16 @@ npm test
 npm run test:rooms
 ```
 
-Игра: http://localhost:8080/. `npm run dev` запускает Node-сервер исходников и локальный Wrangler на 8787. Node проксирует `/api/rooms*` и WebSocket upgrade. Если 8080 уже запущен отдельно, можно запустить только `npm run dev:rooms`.
+Game: http://localhost:8080/. `npm run dev` starts the Node source server and local Wrangler on 8787. Node proxies `/api/rooms*` and WebSocket upgrades. If 8080 is already running separately, start only `npm run dev:rooms`.
 
-`npm run test:rooms` требует работающего локального сервера. Проверяет реальными WebSocket-клиентами создание, вход, синхронизацию, очередь хода, согласованную отмену, восстановление, сдачу, новую партию и отсутствие ключей в публичном снимке.
+`npm run test:rooms` requires a running local server. Using real WebSocket clients, it checks creation, joining, synchronization, turns, agreed undo, recovery, resignation, new games and the absence of keys in public snapshots.
 
-Для проверки двумя браузерами на одном компьютере используйте разные профили или разные origin: создатель на `localhost:8080`, гость на `127.0.0.1:8080` с тем же `room` в URL. Две вкладки одного origin разделяют ключ места и считаются одним игроком.
+To test with two browsers on one computer, use different profiles or origins: creator on `localhost:8080`, guest on `127.0.0.1:8080` with the same `room` in the URL. Two tabs on the same origin share a seat key and count as one player.
 
-Для проверки локальной игры на другом устройстве в той же сети нужен доступ к IP компьютера на 8080; `localhost` в приглашении следует заменить этим IP. Продакшен-ссылки используют текущий HTTPS-домен и не требуют этой замены.
+To test local play on another device on the same network, that device needs access to the computer's IP on 8080; replace `localhost` in the invitation with that IP. Production links use the current HTTPS domain and do not require this replacement.
 
-## Публикация
+## Publishing
 
-Обычный процесс: локальная проверка → одобрение → push → существующий Cloudflare Workers Build. `wrangler.jsonc` добавляет Worker entrypoint, binding ROOMS и SQLite-миграцию `game-rooms-v1` (`new_sqlite_classes`). Не меняйте имя класса/тег опубликованной миграции и не используйте legacy-KV storage на Free. Оплата, DNS и домен не меняются.
+Normal workflow: local verification → approval → push → existing Cloudflare Workers Build. `wrangler.jsonc` adds the Worker entrypoint, ROOMS binding and SQLite migration `game-rooms-v1` (`new_sqlite_classes`). Do not change the class name/tag of a published migration or use legacy KV storage on Free. Billing, DNS and the domain remain unchanged.
 
-Выполнено `wrangler deploy --dry-run`: Worker собирается, распознаны GameRoom и ASSETS. Это не подтверждение фактического деплоя в аккаунт.
+`wrangler deploy --dry-run` was run: the Worker bundles and GameRoom and ASSETS are recognized. This does not confirm an actual deployment to the account.

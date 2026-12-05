@@ -1,71 +1,73 @@
-# Идеи для «Битвы зверей»
+# Ideas for Jungle Chess
 
-## Несколько стилей оформления
+**English** | [Русский](IDEAS.ru.md)
 
-Статус: идея на будущее, без реализации пока.
+## Multiple visual styles
 
-Дать игрокам возможность выбирать оформление:
+Status: a future idea, not implemented yet.
 
-- **Классический** — китайская печатная графика, бумага, тушь, иероглифы и традиционные фишки; опирается на фотографии физической игры.
-- **Дикий / природный** — природные материалы и мотивы джунглей: дерево, камень, растительность и вода.
+Let players choose the visual style:
 
-Темы меняют визуальное оформление, сохраняя одинаковые правила и механику игры. Детали и способ выбора темы предстоит обсудить.
+- **Classic** — Chinese printed graphics, paper, ink, characters and traditional pieces; based on photographs of the physical game.
+- **Wild / natural** — natural materials and jungle motifs: wood, stone, vegetation and water.
 
-## Открытие стилей через достижения
+Themes change the appearance while keeping the same rules and game mechanics. Details and the theme selection method remain to be discussed.
 
-Статус: идея на будущее, без реализации пока.
+## Unlocking styles through achievements
 
-Новые стили открываются как награда за усилия в игре. Например, чтобы открыть следующий стиль, нужно сыграть три партии или одержать три победы в классическом оформлении.
+Status: a future idea, not implemented yet.
 
-Это альтернативные примеры условий, а не окончательно выбранное правило. Позже определить, как учитывать прогресс игроков на одном устройстве и какие условия назначить каждому стилю. Награды дают только новое оформление и не влияют на силу фигур или правила.
+New styles unlock as rewards for effort in the game. For example, unlocking the next style could require playing three games or winning three games in the classic style.
 
-## Карточка животного по нажатию
+These are alternative examples, not a final rule. Decide later how to track progress for players sharing one device and which conditions each style should use. Rewards provide only new visuals and do not affect piece strength or rules.
 
-Статус: карточки в списке реализованы — портрет, сила, игровые особенности, исторические справки и источники; у отдельных карточек есть музейные иллюстрации. На телефоне портрет сверху на всю ширину, на десктопе слева от текста. Открытие карточки непосредственно с игрового поля остаётся идеей.
+## Animal cards on tap
 
-По нажатию на животное открывать его карточку:
+Status: cards in the animal list are implemented — portrait, strength, gameplay features, historical notes and sources; some cards include museum illustrations. On phones, the portrait spans the full width above the text; on desktop, it sits to the left. Opening a card directly from the board remains an idea.
 
-- Игровые особенности и возможности: сила, перемещение, захваты, вода, прыжки и взаимодействие с ловушками; понятные примеры для выбранной версии правил.
-- Историческая справка: роль животного в игре и китайской культуре, символика и происхождение его образа.
-- Фотографии и иллюстрации с подписями, ссылками на оригиналы и указанием авторства.
-- Ссылки на проверенные источники для дальнейшего чтения.
+Tapping an animal should open its card with:
 
-Способ открытия карточки на игровом поле ещё обсудить, чтобы обычное нажатие для выбора фигуры и хода оставалось удобным. Возможный вариант — отдельная кнопка информации после выбора фигуры или нажатие на животное в списке силы фигур.
+- Gameplay features and abilities: strength, movement, captures, water, jumps and trap interactions; clear examples for the chosen rules version.
+- Historical background: the animal's role in the game and Chinese culture, symbolism and the origins of its depiction.
+- Photographs and illustrations with captions, original-source links and credits.
+- Links to verified sources for further reading.
 
-## Переключение редакции правил
+Discuss how to open a card from the board while keeping ordinary taps convenient for selecting pieces and making moves. One option is a separate information button after selecting a piece, or tapping the animal in the strength list.
 
-Статус: реализованы «Битва зверей» и «Классика · YMI», выбор фиксируется на партию. Ниже — исходная задумка; новые экспериментальные редакции остаются на будущее.
+## Switching rules variants
 
-Добавить выбор редакции перед началом партии:
+Status: “Battle of Beasts” and “Classic · YMI” are implemented, with the choice fixed for each game. The original idea follows; new experimental variants remain future work.
 
-- **«Битва зверей»** — наши принятые правила из `RULES.md`, включая атаки крысы через берег и захват слона из воды.
-- **По правилам Yellow Mountain Imports** — отдельный эталонный набор для сравнения: [оригинал правил](https://www.ymimports.com/pages/how-to-play-jungle).
+Add a rules variant choice before starting a game:
 
-У Dou Shou Qi есть разные редакции, поэтому у эталонного набора указывать конкретный источник. Перед реализацией сверить весь набор отличий, включая взаимодействие слона с крысой и порядок силы волка и собаки, а не только воду.
+- **“Battle of Beasts”** — our accepted rules in `RULES.md`, including rat attacks across the shoreline and capturing elephants from water.
+- **Yellow Mountain Imports rules** — a separate reference set for comparison: [original rules](https://www.ymimports.com/pages/how-to-play-jungle).
 
-Показывать выбранную редакцию и её отличия, сохранять её вместе с партией. Выбор действует на новую партию; в сетевом режиме правила должны быть общими для обоих игроков.
+Dou Shou Qi has different variants, so name the specific source for the reference set. Before implementation, check all differences, including elephant/rat interactions and wolf/dog strength order, rather than water alone.
 
-## Развитие бота и фабрика улучшений
+Show the chosen variant and its differences, and save it with the game. The choice applies to a new game; online players must share the same rules.
 
-Решение от 30 октября 2026: текущий клиентский бот устраивает. Пока просто играем и сохраняем партии локально. Дальнейшее усиление, обучение и серверную инфраструктуру откладываем; перечисленное ниже — идеи, а не текущие задачи.
+## Bot development and an improvement factory
 
-Что уже есть: три уровня сложности, поиск в Web Worker, правила и коэффициенты фиксируются на партию. Текущая партия сохраняется автоматически; локальный архив до 50 завершённых/прерванных партий и экспорт JSON доступны в истории ходов. С 31 октября добавлена добровольная отправка завершённой бот-партии с комментарием из окна результата в отдельное Cloudflare-хранилище; автоматической отправки нет. См. `docs/bot-reports.md`.
+Decision of October 30, 2026: the current client-side bot is satisfactory. For now, just play and save games locally. Further strength improvements, training and server infrastructure are deferred; the following are ideas, not current tasks.
 
-На будущее:
+Already available: three difficulty levels, Web Worker search, rules and weights fixed per game. The current game is saved automatically; a local archive of up to 50 completed/interrupted games and JSON export are available in move history. Since October 31, players can voluntarily send a completed bot game with a comment from the result dialog to separate Cloudflare storage; there is no automatic submission. See [docs/bot-reports.md](docs/bot-reports.md).
 
-- **Оценка силы и настройка уровней.** Набор проверочных позиций: защита логова, размены, ловушки, река и прыжки. Сравнение версий бот против бота, проверка зацикливания и скорости на телефонах. Воспроизводимые партии с фиксированным seed для разбора ошибок.
-- **Фабрика на mctl.** Отдельный процесс генерирует партии, подбирает коэффициенты оценки и сравнивает кандидата с текущей версией. Публиковать только проверенное улучшение; предусмотреть откат. Постоянная работа фабрики необязательна.
-- **Версионированные JSON-настройки.** Указатель `latest.json` проверяется при начале новой партии через Cache-Control/ETag; неизменяемые файлы весов с номером версии кэшируются надолго. Сначала публикуются веса, затем указатель. Веса не меняются посреди партии; есть встроенная и последняя рабочая версии.
-- **Совместимость с правилами.** Проверять и улучшать настройки отдельно для каждого идентификатора и версии правил. Общий движок определяет допустимость ходов как для человека, так и для поиска бота.
-- **Разбор присланных партий.** Базовая добровольная отправка завершённых бот-партий реализована. Позже добавить отметку конкретного ошибочного хода, диагностику глубины/времени поиска и кнопку сообщения об ошибке во время партии. Автоматический сбор и обучение остаются отдельными задачами.
-- **Поколения ботов.** Фабрика MCTL готовит кандидата примерно раз в день, но публикует только после проверок защиты логова, правил и матчей с основным ботом. В выборе — основной и до трёх экспериментальных соперников; версия бота и уровень сложности выбираются отдельно. Выбранная версия фиксируется на партию; старые артефакты нужны для воспроизведения записей, даже после удаления из видимого списка.
-- **Разбор партий учителем.** Ходы игроков не считать правильными автоматически: сильный поиск оценивает позиции и альтернативы, включая ошибки в проигранных партиях.
-- **Дистилляция.** Долгий поиск/готовый сильный движок создаёт учебные оценки; небольшая сеть учится оценивать позиции или выбирать перспективные продолжения. Обучение вне браузера, результат используется клиентским поиском; допустимые ходы по-прежнему проверяет движок. Проверять силу и скорость перед выпуском, после смены правил оценивать заново.
-- **Готовый движок для сравнения.** Рассмотреть MistyJungle как учителя или соперника для тестирования. До интеграции проверить правила и условия использования. Тяжёлое самообучение с нейросетью/GPU — отдельный эксперимент после оценки ресурсов.
-- **Просмотр повторов.** Добавить удобное воспроизведение архивной партии по ходам и импорт проверенной JSON-записи. Формат и программная проверка воспроизведения уже подготовлены.
+Future possibilities:
 
-## Публичные сетевые комнаты
+- **Strength evaluation and difficulty tuning.** A set of test positions: den defense, exchanges, traps, rivers and jumps. Compare versions in bot-versus-bot matches, test looping and phone performance. Reproducible games with a fixed seed for error analysis.
+- **An mctl factory.** A separate process generates games, tunes evaluation weights and compares a candidate with the current version. Publish only verified improvements and provide rollback. The factory need not run continuously.
+- **Versioned JSON settings.** Check a `latest.json` pointer when starting a new game using Cache-Control/ETag; cache immutable versioned weight files for a long time. Publish weights first, then the pointer. Weights do not change mid-game; keep built-in and last-known-working versions.
+- **Rules compatibility.** Test and improve settings separately for each rules identifier and version. The shared engine determines move legality for both human play and bot search.
+- **Analysis of submitted games.** Basic voluntary submission of completed bot games is implemented. Later, add marking of a specific erroneous move, search depth/time diagnostics and an in-game bug report button. Automatic collection and training remain separate tasks.
+- **Bot generations.** The MCTL factory prepares a candidate roughly once per day but publishes only after den-defense checks, rule checks and matches against the main bot. Offer the main bot and up to three experimental opponents; bot version and difficulty are selected separately. The chosen version is fixed per game; old artifacts remain necessary to reproduce records even after removal from the visible list.
+- **Teacher analysis of games.** Do not automatically treat player moves as correct: strong search evaluates positions and alternatives, including mistakes in lost games.
+- **Distillation.** Long searches or an existing strong engine create training evaluations; a small network learns to evaluate positions or choose promising continuations. Training runs outside the browser, and client-side search uses the result; the engine still validates legal moves. Check strength and speed before release, and evaluate again after rules changes.
+- **An existing engine for comparison.** Consider MistyJungle as a teacher or test opponent. Check its rules and usage terms before integration. Heavy neural-network/GPU self-play is a separate experiment after assessing resources.
+- **Replay viewing.** Add convenient move-by-move playback of archived games and import of validated JSON records. The format and programmatic replay validation are already prepared.
 
-Статус: после базового режима комнаты по ссылке.
+## Public online rooms
 
-Добавить в лобби каталог комнат, ожидающих второго игрока. Видимость в каталоге и пароль — независимые настройки: комната по ссылке или публичная, с паролем или без. По умолчанию создание только по ссылке, без пароля. Регистрацию не требовать. До этого этапа комнаты не публикуются в каталоге. Также позже обсудить имена/аватары и готовые реакции вместо свободного чата.
+Status: after the basic invite-link room mode.
+
+Add a directory of rooms waiting for a second player to the lobby. Directory visibility and passwords are independent settings: invite-only or public, with or without a password. Default to invite-only creation without a password. Do not require registration. Until this stage, rooms are not listed in a directory. Discuss names/avatars and preset reactions instead of free-form chat later as well.

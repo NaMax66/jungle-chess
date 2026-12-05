@@ -1,14 +1,16 @@
-# Битва зверей / Jungle Chess
+# Jungle Chess / Битва зверей
 
-Dou Shou Qi: вдвоём на одном устройстве, с клиентским ботом или с другом по сети по ссылке. Первыми ходят жёлтые. Оформление: тёплая бумага, тушевая сетка, красные и охристо-жёлтые фишки, векторные печати логов и ловушек, волнистые водоёмы с иероглифами. Для движения воды по умолчанию учитывается системная настройка уменьшения движения. Все восемь животных оформлены авторскими тушевыми иллюстрациями на прозрачном фоне; крыса изображена целиком, остальные — портретами. Панель управления доступна в обычном и полноэкранном режимах; история ходов закрыта по умолчанию.
+**English** | [Русский](README.ru.md)
 
-## Локальная работа
+Dou Shou Qi: play together on one device, against a client-side bot, or online with a friend via an invite link. Yellow moves first. The design uses warm paper, an ink grid, red and ochre-yellow pieces, vector den and trap seals, and rippling rivers with Chinese characters. Water animation respects the system's reduced-motion setting by default. All eight animals have custom ink illustrations on transparent backgrounds; the rat is shown in full, while the others use portraits. Controls are available in both normal and fullscreen views; move history is collapsed by default.
 
-Фигуры можно выбирать кликами или перетаскивать мышью, пальцем и пером. При перетаскивании видна фишка и подсветка клетки назначения; недоступная клетка отмечается пунктиром. При отпускании вне допустимого хода позиция не меняется. На сенсорном экране копия фишки приподнята над пальцем. Жест отменяется при смене позиции, очереди, ориентации поля, потере фокуса или Escape. Модуль `public/piece-drag.js` использует тот же путь проверки и выполнения хода, что и клик.
+## Local development
 
-В шапке лобби и всех игровых режимов есть переключатель RU / EN. При первом заходе используется основной язык браузера: русский для `ru`, английский для остальных. Ручной выбор имеет приоритет и хранится отдельно от партий (`jungle-chess-language`); смена языка перезагружает представление и восстанавливает текущую позицию/место через существующие сохранения. `public/i18n.js`, `public/language.js` и `public/locales/en.js` переводят только интерфейс, включая карточки зверей и тем. Версии правил, записи и русские метаданные для превью ссылок не меняются. `?lang=en` / `?lang=ru` позволяют проверить язык конкретной страницы.
+Select pieces by clicking or drag them with a mouse, touch or pen. Dragging shows a floating piece and highlights the destination square; an unavailable square has a dashed outline. Releasing outside a legal destination leaves the position unchanged. On touchscreens, the piece copy is raised above the finger. The gesture is cancelled when the position, turn or board orientation changes, on focus loss, or on Escape. `public/piece-drag.js` uses the same move validation and execution path as clicking.
 
-Нужен Node.js 22 или новее и `npm install`. Wrangler установлен как dev-зависимость для локальных сетевых комнат; клиенту библиотеки не добавлены.
+The lobby and all game modes have an RU / EN switch in the header. On the first visit, the primary browser language is used: Russian for `ru`, English for all others. A manual choice takes precedence and is stored separately from games (`jungle-chess-language`); switching languages reloads the presentation and restores the current position/seat through existing saves. `public/i18n.js`, `public/language.js` and `public/locales/en.js` translate only the interface, including animal and theme cards. Rules versions, records and Russian link-preview metadata remain unchanged. `?lang=en` / `?lang=ru` let you check a specific page's language.
+
+Requires Node.js 22 or newer and `npm install`. Wrangler is a development dependency for local online rooms; no libraries have been added to the client.
 
 ```sh
 npm install
@@ -18,71 +20,73 @@ npm run build
 npm run preview
 ```
 
-Разработка: http://localhost:8080. `PORT` позволяет изменить порт. `dev` обслуживает исходники из `public/` и запускает локальный Worker комнат на 8787; `preview` обслуживает собранный `dist/` (для комнат отдельно запустите `npm run dev:rooms`).
+Development: http://localhost:8080. Set `PORT` to change the port. `dev` serves sources from `public/` and starts the local room Worker on 8787; `preview` serves the built `dist/` (run `npm run dev:rooms` separately for rooms).
 
-Режим вдвоём на одном устройстве: `/local/` (`public/local/index.html`), со своими русскими метаданными для превью ссылок. Главная `/` — лобби с выбором режима, правил и сложности. Игра с ботом живёт на `/bot/`, с другом по ссылке — на `/online/`. Правила перенаправления в `public/_redirects` используются Cloudflare и локальным сервером.
+Same-device play lives at `/local/` (`public/local/index.html`), with its own Russian link-preview metadata. The root `/` is the lobby with mode, rules and difficulty selection. Bot play lives at `/bot/`; invite-link online play at `/online/`. Cloudflare and the local server use the redirect rules in `public/_redirects`.
 
 ## GitHub → Cloudflare
 
-Рабочий процесс: изменения → локальный просмотр на http://localhost:8080 → одобрение владельца → проверки → commit → push в `main`. До одобрения изменения остаются локальными, чтобы не ждать публикации Cloudflare на каждой итерации. Подключение репозитория и домен настраивает владелец. Прямой деплой из локальной среды не используется.
+Workflow: changes → local review at http://localhost:8080 → owner approval → checks → commit → push to `main`. Changes stay local until approved, avoiding a wait for Cloudflare publishing on every iteration. The owner configures the repository connection and domain. Direct deployment from the local environment is not used.
 
-Конфигурация следует существующим проектам `word-cards` и `gateway-worker`: Wrangler и Workers Static Assets. Для локального режима и бота сервер не нужен. Сетевые комнаты используют Worker и SQLite-backed Durable Objects на Workers Free, без внешней базы и секретов.
+Configuration follows the existing `word-cards` and `gateway-worker` projects: Wrangler and Workers Static Assets. Same-device and bot modes need no server. Online rooms use a Worker and SQLite-backed Durable Objects on Workers Free, without an external database or secrets.
 
-Для **Cloudflare Workers Builds**:
+For **Cloudflare Workers Builds**:
 
-| Параметр | Значение |
+| Setting | Value |
 | --- | --- |
-| Репозиторий | `NaMax66/jungle-chess` |
-| Ветка | `main` |
-| Корень | `/` |
+| Repository | `NaMax66/jungle-chess` |
+| Branch | `main` |
+| Root | `/` |
 | Build command | `npm run build` |
 | Deploy command | `npx wrangler deploy` |
 | Worker name | `jungle-chess` |
-| Статические файлы | `dist` (указано в `wrangler.jsonc`) |
-| Планируемый домен | `jungle-chess.selfkit.org` |
+| Static files | `dist` (set in `wrangler.jsonc`) |
+| Planned domain | `jungle-chess.selfkit.org` |
 
-Альтернатива для **Cloudflare Pages**: та же команда сборки, output directory `dist`, production branch `main`. Отдельная deploy command не нужна. Домен подключается в панели Cloudflare. В конфигурации намеренно нет маршрутов и идентификатора аккаунта.
+Alternative for **Cloudflare Pages**: the same build command, output directory `dist`, production branch `main`. No separate deploy command is needed. Connect the domain in the Cloudflare dashboard. Routes and an account ID are intentionally absent from the configuration.
 
-GitHub Actions проверяет движок и сборку; публикацией управляет настроенная владельцем интеграция Cloudflare.
+GitHub Actions checks the engine and build; the owner-configured Cloudflare integration handles publishing.
 
-Документация: [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/).
+Documentation: [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/).
 
-## Структура и правила
+## Structure and rules
 
-Принятые особенности нашей версии подробно зафиксированы в [RULES.md](RULES.md), включая все сочетания суши и воды при захватах крысы.
+The accepted details of our variant are documented in [RULES.md](RULES.md), including every land/water combination for rat captures. Future ideas are recorded in [IDEAS.md](IDEAS.md).
 
-- `public/engine.js` — независимый движок игры.
-- `public/app.js` — интерфейс и сохранение партии в localStorage.
-- `public/style.css` — адаптивное оформление.
-- `public/board-theme.css` — палитра и оформление доски по референсам.
-- `public/terrain-art.js` — векторные печати, водоёмы и настройка движения воды.
-- `public/terrain-guide.js` — карточки реки, ловушки и логова с общими игровыми правилами.
-- `public/themes/` — отдельные модули тем с культурными описаниями и иллюстрациями. `html[data-board-theme="classic"]` связывает текущее оформление с классической темой; неизвестная тема получает только общие правила, без текста о нефритовой печати. Переключатель тем пока не реализован.
-- `public/piece-motion.js` — плавные ходы, прыжки, захваты и отмена; учитывает системную настройку уменьшения движения.
-- `public/board-view.js` и `public/board-view.css` — режим большого поля с видимой очередью хода и компактным управлением. На компьютере панель находится справа, на узком вертикальном экране — снизу. Возврат по кнопке «Свернуть» или Escape.
-- `public/music.js` — тихая фоновая музыка по кнопке в шапке, без автозапуска и загрузки до включения. Источник, лицензия и условия атрибуции — в [docs/music.md](docs/music.md).
-- `test/engine.test.js` — проверки правил.
-- `scripts/build.mjs` — сборка статических файлов.
-- `scripts/optimize-art.py` — подготовка WebP из исходных PNG (Python + Pillow): 128/256 пикселей для фишек и списка, 768 пикселей для карточек. Готовые варианты хранятся в репозитории; сборка не требует Pillow. Большой портрет загружается только при открытии карточки.
-- `server.mjs` — только локальный сервер; Cloudflare обслуживает файлы самостоятельно.
+- `public/engine.js` — independent game engine.
+- `public/app.js` — interface and game persistence in localStorage.
+- `public/style.css` — responsive styling.
+- `public/board-theme.css` — board palette and styling based on references.
+- `public/terrain-art.js` — vector seals, rivers and water animation settings.
+- `public/terrain-guide.js` — river, trap and den cards with shared game rules.
+- `public/themes/` — separate theme modules with cultural descriptions and artwork. `html[data-board-theme="classic"]` associates the current design with the classic theme; unknown themes receive only general rules, without jade-seal descriptions. A theme switcher has not yet been implemented.
+- `public/piece-motion.js` — smooth moves, jumps, captures and undo; respects the system's reduced-motion setting.
+- `public/board-view.js` and `public/board-view.css` — expanded board view with visible turn status and compact controls. On desktop, the panel is on the right; on narrow portrait screens, below. Return with “Collapse” or Escape.
+- `public/music.js` — quiet background music enabled by a header button, with no autoplay or download before activation. Source, license and attribution requirements: [docs/music.md](docs/music.md).
+- `test/engine.test.js` — rule checks.
+- `scripts/build.mjs` — static asset build.
+- `scripts/optimize-art.py` — WebP preparation from original PNGs (Python + Pillow): 128/256 pixels for pieces and the list, 768 pixels for cards. Generated variants are stored in the repository; builds do not require Pillow. Large portraits load only when a card opens.
+- `server.mjs` — local server only; Cloudflare serves files itself.
 
-Поддерживаются допустимые ходы, захваты, прыжки, ловушки, логова, история, отмена хода, поворот поля, сдача и новая партия.
+Supported features include legal moves, captures, jumps, traps, dens, history, undo, board rotation, resignation and new games.
 
-Правила: слон и крыса едят друг друга; крыса атакует через берег в обе стороны; эффект чужой ловушки применяется первым; лев и тигр прыгают в обоих направлениях; крыса блокирует прыжок; волк сильнее собаки. Ничья после трёх повторений или 100 полуходов без захвата. Онлайн и бот — следующие этапы.
+Rules: elephants and rats capture each other; rats attack across the shoreline in both directions; an opponent's trap takes effect first; lions and tigers jump in both directions; rats block jumps; wolves outrank dogs. Draws after three repetitions or 100 half-moves without a capture. Online and bot play are the next stages.
 
-## Бот, правила и локальные записи
+## Bot, rules and local records
 
-- `public/rulesets.js`: `battle@1` сохраняет принятые правила, `classic-ymi@1` использует отличия YMI в рангах и захватах. В обоих наборах жёлтые начинают, действуют прежние условия победы/ничьей. Полный снимок правил сохраняется в партии; неизвестные версии не интерпретируются как новые правила.
-- `public/bot-search.js`: negamax / alpha-beta с последовательным углублением, оценкой материала, продвижения, мобильности и угроз. Лимиты easy / medium / hard: 2 / 4 / 6 полуходов, 1 800 / 14 000 / 60 000 узлов, 180 / 650 / 1 500 мс. Останавливается при первом достигнутом лимите, использует последнюю полностью рассчитанную глубину. Это начальные уровни, не рейтинг силы.
-- `public/bot-worker.js`, `public/bot-client.js`: отдельный Web Worker, отмена устаревших запросов, проверка полученного хода общим движком, повтор при ошибке. Человек играет жёлтыми, отмена возвращает позицию до его хода вместе с ответом бота. Перезагрузка на ходе красных возобновляет расчёт.
-- `public/bot/weights-v2.json`: текущая локальная версия коэффициентов (`baseline-2`), совместимая с обоими наборами правил v1/v2. Опубликованный `weights-v1.json` сохранён. Проверяются формат, диапазоны и совместимость с набором правил; есть встроенный fallback. Веса фиксируются на партию. MCTL, обучение, удалённый latest.json и сбор телеметрии пока не подключены.
-- `public/game-records.js`: общий архив до 50 партий в localStorage, завершённые и прерванные новой игрой партии; экспорт JSON доступен внутри свёрнутой по умолчанию истории ходов. JSON содержит правила, версию движка/весов, ходы и результат. `replayRecord` воспроизводит и проверяет ходы для будущей фабрики; интерфейс просмотра повтора ещё не добавлен.
-- Продолжение игры хранится отдельно: `jungle-chess-v1` для локального режима и `jungle-chess-bot-v1` для бота. Старые локальные сохранения без правил получают `battle@1`. При выборе отличающихся настроек из лобби предлагаем начать новую партию, не стирая текущую автоматически.
+- `public/rulesets.js`: `battle@1` preserves the accepted rules; `classic-ymi@1` uses YMI differences in ranks and captures. In both, yellow starts and the existing win/draw conditions apply. A full rules snapshot is saved with each game; unknown versions are not interpreted as new rules.
+- `public/bot-search.js`: negamax / alpha-beta with iterative deepening, evaluating material, advancement, mobility and threats. Easy / medium / hard limits: 2 / 4 / 6 half-moves, 1,800 / 14,000 / 60,000 nodes, 180 / 650 / 1,500 ms. Stops at the first limit reached, using the last fully completed depth. These are initial levels, not strength ratings.
+- `public/bot-worker.js`, `public/bot-client.js`: a separate Web Worker, stale request cancellation, shared-engine validation of returned moves, and retry on error. The human plays yellow; undo returns to the position before the human's turn, including the bot's reply. Reloading on red's turn resumes the search.
+- `public/bot/weights-v2.json`: current local weights (`baseline-2`), compatible with both v1/v2 rulesets. Published `weights-v1.json` is preserved. Format, ranges and ruleset compatibility are checked; a built-in fallback is available. Weights are fixed for each game. MCTL, training, remote latest.json and telemetry collection are not connected yet.
+- `public/game-records.js`: a shared localStorage archive of up to 50 completed games and games interrupted by starting a new one; JSON export is available inside the move history, collapsed by default. JSON includes rules, engine/weights versions, moves and result. `replayRecord` replays and validates moves for a future improvement factory; a replay viewer has not yet been added.
+- Continuations are stored separately: `jungle-chess-v1` for same-device play and `jungle-chess-bot-v1` for the bot. Old local saves without rules receive `battle@1`. Selecting different settings in the lobby prompts the player to start a new game rather than automatically erasing the current one.
 
-Новые партии используют `battle@2` / `classic-ymi@2`: автоматическая ничья после пятого появления одинаковой позиции с той же стороной хода. Начальная позиция учитывается как первое появление. Старые партии и архивы v1 сохраняют порог 3; миграция старого сохранения без набора правил явно выбирает `battle@1`. Ограничение 100 полуходов без захвата не менялось.
+New games use `battle@2` / `classic-ymi@2`: an automatic draw after the fifth occurrence of the same position with the same side to move. The initial position counts as the first occurrence. Old games and v1 archives retain a threshold of 3; migrating an old save without a ruleset explicitly selects `battle@1`. The limit of 100 half-moves without a capture is unchanged.
 
-## С другом по сети
+## Online with a friend
 
-Из лобби создайте комнату, нажмите «Пригласить друга» и отправьте ссылку. Вход — без регистрации, свободное место занимается автоматически. Ключ своего места браузер запоминает отдельно от ссылки. Ходы синхронизируются через сервер; перезагрузка восстанавливает роль. Согласованная отмена и новая партия, сдача, срок жизни 7 дней без действий. Каталог комнат и пароли пока не реализованы.
+Create a room from the lobby, click “Invite a friend” and send the link. No registration is required; a free seat is taken automatically. The browser remembers the private seat key separately from the link. Moves synchronize through the server; reloading restores the role. Undo and new games require agreement; resignation is supported. Rooms expire after 7 days without activity. A room directory and passwords are not yet implemented.
 
-Архитектура, проверенный тариф Free, лимиты, локальный запуск и публикация: [docs/network/cloudflare-rooms.md](docs/network/cloudflare-rooms.md). `npm run test:rooms` выполняет интеграционную проверку при работающем локальном сервере. Серверные комнаты не используются для обучения бота; обычные локальные партии и бот остаются в браузере. Завершённую бот-партию можно явно отправить разработчику из окна результата с необязательным комментарием. Отдельное хранилище, закрытый экспорт и `npm run test:reports`: [docs/bot-reports.md](docs/bot-reports.md). Автоматического сбора нет.
+Architecture, the verified Free plan, limits, local setup and publishing: [docs/network/cloudflare-rooms.md](docs/network/cloudflare-rooms.md). `npm run test:rooms` runs integration checks against the running local server. Server rooms are not used for bot training; ordinary local and bot games remain in the browser. A completed bot game can be explicitly sent to the developer from the result dialog with an optional comment. Separate storage, private export and `npm run test:reports`: [docs/bot-reports.md](docs/bot-reports.md). There is no automatic collection.
+
+Winter theme assets and generation prompts: [docs/winter-theme.md](docs/winter-theme.md).

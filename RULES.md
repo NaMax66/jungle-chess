@@ -1,54 +1,56 @@
-# «Битва зверей»: зафиксированные правила нашей версии
+# Jungle Chess: accepted rules for our variant
 
-## Крыса, вода и берег
+**English** | [Русский](RULES.ru.md)
 
-Статус: принято 29 октября 2026 года. Соответствует текущему движку игры.
+## Rats, water and the shoreline
 
-**Для крысы вода и суша образуют единое поле: граница берега не запрещает ей ни перемещение, ни захват.**
+Status: accepted on October 29, 2026. Matches the current game engine.
 
-1. Только крыса может входить в воду и оставаться на водной клетке.
-2. Она ходит и захватывает на одну соседнюю клетку по вертикали или горизонтали. Диагональные атаки запрещены.
-3. Две вражеские крысы могут захватывать друг друга при любом сочетании суши и воды. Кто первым совершил допустимый захват, тот занимает клетку противника.
-4. Крыса из воды может выйти на берег с захватом слона.
-5. Слон и остальные животные не могут захватить крысу в воде: захват требует занять её клетку, а вход в воду им запрещён.
-6. На суше слон и крыса могут захватывать друг друга. Эффект чужой ловушки применяется прежде особого захвата слона крысой: крыса с силой 0 не может захватить слона с полной силой.
-7. Крыса любого игрока в воде блокирует прыжок льва или тигра, если находится на линии прыжка.
+**For a rat, water and land form one continuous playing area: the shoreline does not prevent either movement or capture.**
 
-### Таблица захватов
+1. Only rats can enter water and remain on a water square.
+2. A rat moves and captures one adjacent square vertically or horizontally. Diagonal attacks are not allowed.
+3. Opposing rats can capture each other in any combination of land and water. The first to make a legal capture occupies the opponent's square.
+4. A rat can leave the water by capturing an elephant on land.
+5. Elephants and other animals cannot capture a rat in water: capturing requires occupying its square, and they cannot enter water.
+6. On land, elephants and rats can capture each other. The effect of an opponent's trap applies before the rat's special elephant capture: a rat with strength 0 cannot capture a full-strength elephant.
+7. Either player's rat in water blocks a lion or tiger jump if it is on the jump's path.
 
-| Атакующий | Цель | Разрешено |
+### Capture table
+
+| Attacker | Target | Allowed |
 | --- | --- | --- |
-| Крыса на суше | Крыса на суше | Да |
-| Крыса в воде | Крыса в воде | Да |
-| Крыса на суше | Крыса в воде | Да |
-| Крыса в воде | Крыса на суше | Да |
-| Крыса в воде | Слон на соседней клетке суши | Да |
-| Крыса на суше | Слон на соседней клетке суши | Да, с учётом ловушек |
-| Слон на суше | Крыса на соседней клетке суши | Да, с учётом ловушек |
-| Любое животное, кроме крысы | Крыса в воде | Нет |
+| Rat on land | Rat on land | Yes |
+| Rat in water | Rat in water | Yes |
+| Rat on land | Rat in water | Yes |
+| Rat in water | Rat on land | Yes |
+| Rat in water | Elephant on an adjacent land square | Yes |
+| Rat on land | Elephant on an adjacent land square | Yes, subject to traps |
+| Elephant on land | Rat on an adjacent land square | Yes, subject to traps |
+| Any animal except a rat | Rat in water | No |
 
-Таблица относится к фигурам противника и обычному захвату на одну клетку. Общие ограничения силы и ловушек сохраняются.
+This table applies to opposing pieces and ordinary one-square captures. General strength and trap restrictions still apply.
 
-### Соотношение с другими редакциями
+### Relationship to other variants
 
-Это сознательно выбранное правило «Битвы зверей». В [правилах Yellow Mountain Imports](https://www.ymimports.com/pages/how-to-play-jungle) бои двух крыс разрешены, когда обе находятся в воде или обе на суше; захваты через берег и атака слона из воды запрещены. В нашей версии все эти пересечения берега разрешены крысе.
+This is a deliberate rule of our Jungle Chess variant (Russian name: «Битва зверей»). Under the [Yellow Mountain Imports rules](https://www.ymimports.com/pages/how-to-play-jungle), rats may fight when both are in water or both are on land; shoreline captures and attacking an elephant from water are prohibited. Our variant allows rats to make all these shoreline captures.
 
-[Описание Лейденского университета](https://liacs.leidenuniv.nl/~visjk/doushouqi/about.html) отмечает существование разных редакций Dou Shou Qi. При дальнейшем развитии игры ориентируемся на принятые здесь правила.
+The [Leiden University description](https://liacs.leidenuniv.nl/~visjk/doushouqi/about.html) notes that different Dou Shou Qi variants exist. Further development follows the rules accepted here.
 
-## Версионированные наборы (30 октября 2026)
+## Versioned rulesets (October 30, 2026)
 
-Выбор фиксируется до конца партии и используется общим движком для человека и бота. Описанные выше принятые правила — `battle@1`, «Битва зверей».
+The choice is fixed for the entire game and used by the shared engine for both human and bot players. The accepted rules above are `battle@1`, “Battle of Beasts.”
 
-Второй набор — `classic-ymi@1`, «Классика · YMI», по [редакции Yellow Mountain Imports](https://www.ymimports.com/pages/how-to-play-jungle): собака 4, волк 3; слон не берёт крысу с полной силой; крыса не захватывает через берег. Две крысы могут захватывать друг друга в воде и на суше, когда обе в одинаковой среде. Крыса на суше берёт слона. Захват ослабленного врага в собственной ловушке сохраняется.
+The second ruleset is `classic-ymi@1`, “Classic · YMI,” based on the [Yellow Mountain Imports variant](https://www.ymimports.com/pages/how-to-play-jungle): dog 4, wolf 3; elephants cannot capture full-strength rats; rats cannot capture across the shoreline. Rats can capture each other in water or on land when both are in the same environment. A rat on land can capture an elephant. Capturing a weakened enemy in your own trap remains allowed.
 
-Для обоих наборов в веб-версии жёлтые начинают первыми, сохраняются прежние условия победы, троекратное повторение и 100 полуходов без захвата. Это оговорённые общие условия приложения, а не утверждение, что статья YMI задаёт такие же ничьи и выбор первого игрока.
+For both rulesets in the web app, yellow moves first, and the existing win conditions, threefold repetition and 100 half-moves without a capture are retained. These are explicit shared app conditions, not a claim that the YMI article specifies the same draws or first player.
 
-Новые эксперименты добавляются отдельным идентификатором/версией в `public/rulesets.js`. Нельзя менять механику опубликованной версии: сохранения, архив и бот должны воспроизводить исходные правила.
+New experiments receive a separate identifier/version in `public/rulesets.js`. Never change the mechanics of a published version: saves, archives and the bot must reproduce the original rules.
 
-## Повторения: версия 2 (30 октября 2026)
+## Repetition: version 2 (October 30, 2026)
 
-Новые партии в обоих режимах используют `battle@2` / `classic-ymi@2`. Автоматическая ничья наступает только при **пятом появлении одной и той же позиции с той же стороной хода**. Считается вся расстановка животных и очередь хода, а не повтор отдельного хода. Первое появление, включая начальную позицию, входит в эти пять. Появления не обязаны быть подряд. Победа захватом логова, всех фигур или отсутствием допустимых ходов имеет приоритет. Лимит 100 полуходов без захвата остаётся прежним.
+New games in both modes use `battle@2` / `classic-ymi@2`. An automatic draw occurs only on the **fifth occurrence of the same position with the same side to move**. The full arrangement of animals and the side to move count, rather than repetition of a single move. The first occurrence, including the initial position, is one of the five. Occurrences need not be consecutive. Winning by entering the den, capturing all pieces or leaving the opponent without legal moves takes priority. The limit of 100 half-moves without a capture is unchanged.
 
-Версии 1 и старые сохранения без явных правил сохраняют прежний порог 3 для воспроизводимости. Для игры с порогом 5 начните новую партию; уже объявленная ничья не отменяется автоматически.
+Version 1 and old saves without explicit rules retain the previous threshold of 3 for reproducibility. Start a new game to use a threshold of 5; an already declared draw is not automatically reversed.
 
-Общего подтверждённого регламента федерации Dou Shou Qi при проверке не найдено. В [Endgame Analysis of Dou Shou Qi, ICGA Journal (2014), стр. 121](https://liacs.leidenuniv.nl/~visjk/icga2014a.pdf) троекратное повторение описывается как правило некоторых вариантов. Порог 5 — выбранное правило нашего приложения, не приписываем его федерации или редакции YMI.
+No verified universal Dou Shou Qi federation regulations were found during the check. [Endgame Analysis of Dou Shou Qi, ICGA Journal (2014), page 121](https://liacs.leidenuniv.nl/~visjk/icga2014a.pdf) describes threefold repetition as a rule of some variants. The threshold of 5 is our app's chosen rule; we do not attribute it to a federation or the YMI variant.

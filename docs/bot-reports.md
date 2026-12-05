@@ -1,29 +1,31 @@
-# Добровольная отправка партий с ботом
+# Voluntary bot game reports
 
-В окне результата бот-партии (победа, поражение или ничья) есть «Поделиться партией». Форма предлагает необязательный комментарий до 1000 символов и поясняет, что получит разработчик. Только кнопка «Отправить разработчику» вызывает запрос. Нет фоновой отправки, автоматического повтора или отправки локальных/сетевых партий.
+**English** | [Русский](bot-reports.ru.md)
 
-Комментарий сохраняется в отдельном локальном списке до 50 черновиков/отметок отправки. Если браузер запрещает localStorage, ввод остаётся в открытой форме, но сохранение после её закрытия не гарантируется. При сетевой ошибке можно повторить запрос. Успех показывается только после ответа сервера. Идентификатор партии обеспечивает идемпотентность: первая принятая запись и комментарий сохраняются, повтор ничего не перезаписывает.
+The bot game result dialog (win, loss or draw) includes “Share game.” The form offers an optional comment of up to 1,000 characters and explains what the developer will receive. Only the “Send to developer” button triggers a request. There is no background submission, automatic retry or submission of local/online games.
 
-## Данные и хранение
+Comments are saved in a separate local list of up to 50 drafts/submission statuses. If the browser blocks localStorage, input remains in the open form, but persistence after closing it is not guaranteed. A failed network request can be retried. Success is shown only after the server responds. The game ID provides idempotency: the first accepted record and comment are retained; duplicates overwrite nothing.
+
+## Data and storage
 
 - POST `/api/bot-reports`: `{schemaVersion:1, record, comment}`.
-- Сервер принимает только завершённые бот-партии: идентификатор, даты, версионированные правила, сложность, версии весов и поиска (`negamax-1`), ходы и результат.
-- Неизвестные поля удаляются по белому списку. Полная браузерная сохранёнка, ключ места, токены, финальная позиция, имена и идентификатор устройства не отправляются клиентом; сервер также не сохраняет лишние поля.
-- Отдельный SQLite Durable Object `BotReports`, binding `BOT_REPORTS`, объект `inbox-v1`. Хранилище не связано с `GameRoom`, не истекает через семь дней и не имеет публичного списка/публичных ссылок. MCTL не подключён.
-- Лимиты: 100 000 байт на HTTP-тело (в том числе поток без Content-Length), 1200 полуходов, 10 новых записей с IP за час, 200 в день всего, 2000 всего. При заполнении приём останавливается, записи автоматически не удаляются. Для счётчика хранится часовой хеш адреса, не сам IP; старые счётчики удаляются при отправках.
-- Размер ограничен ниже лимита KV-значения Durable Object. См. [официальные ограничения Cloudflare](https://developers.cloudflare.com/durable-objects/platform/limits/).
-- Проверяются структура и известная неизменённая версия правил. Правдоподобность всей партии/результата сервер при приёме не подтверждает: это неподтверждённые примеры игрока. Перед анализом воспроизводить ходы через `replayRecord`; не использовать присланный результат как достоверную учебную метку.
+- The server accepts only completed bot games: ID, dates, versioned rules, difficulty, weights and search versions (`negamax-1`), moves and result.
+- Unknown fields are removed using an allowlist. The client does not send the full browser save, seat key, tokens, final position, names or device ID; the server also discards extra fields.
+- Separate SQLite Durable Object `BotReports`, binding `BOT_REPORTS`, object `inbox-v1`. This storage is independent of `GameRoom`, does not expire after seven days and has no public listing or public links. MCTL is not connected.
+- Limits: 100,000 bytes per HTTP body (including streams without Content-Length), 1,200 half-moves, 10 new records per IP per hour, 200 per day overall, 2,000 overall. Submissions stop when storage is full; records are not automatically deleted. Counters store an hourly hash of the address, not the IP itself; old counters are removed during submissions.
+- The size cap is below the Durable Object KV value limit. See the [official Cloudflare limits](https://developers.cloudflare.com/durable-objects/platform/limits/).
+- The structure and a known, unchanged rules version are checked. At submission time, the server does not verify that the entire game/result is plausible: these are unverified player examples. Replay moves through `replayRecord` before analysis; do not treat the submitted result as a reliable training label.
 
-## Закрытая выгрузка
+## Private export
 
-GET `/api/bot-reports?after=0` возвращает до 50 записей с монотонным `sequence` и курсором `next`. Нужен `Authorization: Bearer …`. В публичных JS и URL секрета нет. Если секрет не настроен, чтение закрыто (403); отправка продолжает работать.
+GET `/api/bot-reports?after=0` returns up to 50 records with a monotonic `sequence` and a `next` cursor. It requires `Authorization: Bearer …`. No secret appears in public JS or URLs. If no secret is configured, reading is blocked (403); submission continues to work.
 
-Перед первым чтением опубликованных записей задать **секрет Worker** `BOT_REPORTS_ADMIN_TOKEN` (случайное значение не короче 32 символов) через настройки Cloudflare. Это отдельный операционный шаг: текущая работа не меняет production-секреты и не разворачивает Worker напрямую. Локальная `.dev.vars` использует отдельное значение и исключена из Git.
+Before first reading published records, set the **Worker secret** `BOT_REPORTS_ADMIN_TOKEN` (a random value at least 32 characters long) in Cloudflare settings. This is a separate operational step: this work does not change production secrets or deploy the Worker directly. Local `.dev.vars` uses a separate value and is excluded from Git.
 
-Для выгрузки задать `BOT_REPORTS_ADMIN_TOKEN` в окружении процесса, затем `npm run export:reports`. Скрипт читает страницы и сохраняет JSON в игнорируемый `outputs/`. По умолчанию источник `https://jungle-chess.selfkit.org`; для локальной проверки установить `BOT_REPORTS_ORIGIN=http://localhost:8080`. Скрипт не печатает секрет или комментарии и не удаляет серверные записи. Не передавать секрет аргументом командной строки, в ссылке или в репозитории.
+To export, set `BOT_REPORTS_ADMIN_TOKEN` in the process environment, then run `npm run export:reports`. The script reads pages and saves JSON in ignored `outputs/`. The default source is `https://jungle-chess.selfkit.org`; for a local check, set `BOT_REPORTS_ORIGIN=http://localhost:8080`. The script does not print the secret or comments and does not delete server records. Never pass the secret as a command-line argument, in a link or in the repository.
 
-## Проверка и публикация
+## Verification and publishing
 
-`npm run dev` поднимает исходники на 8080 и локальный Worker на 8787. `npm run test:reports` использует только localhost/127.0.0.1, проверяет сохранение, конкурентные дубликаты, формат, другой Origin и закрытое чтение. При наличии локального `BOT_REPORTS_ADMIN_TOKEN` в `.dev.vars` также проверяет выгрузку и курсор.
+`npm run dev` starts the source server on 8080 and the local Worker on 8787. `npm run test:reports` uses only localhost/127.0.0.1 and checks persistence, concurrent duplicates, format, a different Origin and private reads. When a local `BOT_REPORTS_ADMIN_TOKEN` is present in `.dev.vars`, it also checks export and cursor handling.
 
-Дополнительно: `npm test`, `npm run test:rooms`, `npm run build`, `wrangler deploy --dry-run`. Миграция `bot-reports-v1` только добавляет отдельный SQLite-класс; существующая миграция комнат сохранена. Публикация — обычный одобренный push в GitHub → Cloudflare, без прямого deploy.
+Additional checks: `npm test`, `npm run test:rooms`, `npm run build`, `wrangler deploy --dry-run`. The `bot-reports-v1` migration only adds a separate SQLite class; the existing room migration is preserved. Publishing uses the normal approved GitHub push → Cloudflare workflow, without a direct deploy.
