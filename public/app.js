@@ -2,6 +2,7 @@ import {animals,initial,terrain,legalMoves,move,other,positionKey} from './engin
 import {terrainIcon,riverMarkup,setupWaterMotion} from './terrain-art.js';
 import {snapshotPieces,animatePieces} from './piece-motion.js';
 import {setupPieceDrag} from './piece-drag.js';
+import './vendor/interact-1.10.29.min.js';
 import {setupBoardView} from './board-view.js';
 import {terrainEntries,terrainGuideIcon,terrainGuideMarkup} from './terrain-guide.js';
 import {setupMusic} from './music.js';
@@ -372,6 +373,7 @@ setupWaterMotion();
 setupBoardView();
 setupMusic();
 pieceDrag=setupPieceDrag({
+  interact:window.interact,
   board:$('board'),getState:()=>state,isFlipped:()=>flipped,
   canDrag:id=>canPlay()&&state.pieces.some(p=>p.id===id&&p.owner===state.currentPlayer),
   getMoves:id=>legalMoves(state,id),

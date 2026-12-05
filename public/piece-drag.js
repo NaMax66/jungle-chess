@@ -1,6 +1,6 @@
-// Pointer Events cover mouse, touch and pen without HTML drag-and-drop's
-// separate mobile behaviour. The engine/UI still decide whether a move is legal.
-export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick,onDrop}){
+// interact.js normalizes touch/pen/mouse input, including Safari touch fallback.
+// The engine/UI still decide whether a move is legal.
+export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick,onDrop,interact}){
   const doc=board.ownerDocument,view=doc.defaultView;
   let gesture=null,suppressClick=false;
   function clearHover(){
@@ -10,6 +10,7 @@ export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick
   function cancel(){
     if(!gesture)return;
     const old=gesture;clearHover();gesture=null;
+    old.interaction?.stop();
     delete old.token.dataset.held;
     old.preview?.remove();
     if(old.active)old.token.style.opacity=old.opacity;
@@ -33,13 +34,13 @@ export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick
     return legal?point:null;
   }
   function refresh(){if(gesture?.active)paintHover(gesture.x,gesture.y);}
-  function move(event){
+  function move(event,started=false){
     if(!gesture||event.pointerId!==gesture.pointerId)return;
     sync();if(!gesture)return;
     gesture.x=event.clientX;gesture.y=event.clientY;
     if(!gesture.active){
       const threshold=gesture.touch?10:6;
-      if(Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY)<threshold)return;
+      if(!started&&Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY)<threshold)return;
       // A tap keeps the existing click-to-select behaviour. Only actual movement
       // starts a drag and suppresses its subsequent browser-generated click.
       delete gesture.token.dataset.held;
@@ -73,10 +74,10 @@ export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick
     cancel();
     if(target)onDrop({id,...target,rect});
   }
-  board.addEventListener('pointerdown',event=>{
+  function down(event){
     if(gesture){if(event.pointerId!==gesture.pointerId)cancel();return;}
     suppressClick=false;
-    if(event.isPrimary===false||event.button!==0)return;
+    if(event.isPrimary===false||(event.button!=null&&event.button!==0))return;
     const token=event.target.closest('[data-piece-id]'),cell=token?.closest('.cell');
     if(!token||!cell||!board.contains(token)||!canDrag(token.dataset.pieceId))return;
     const piece=getState().pieces.find(p=>p.id===token.dataset.pieceId);
@@ -84,16 +85,43 @@ export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick
     gesture={id:piece.id,owner:piece.owner,token,cell,state:getState(),flipped:isFlipped(),pointerId:event.pointerId,touch:event.pointerType==='touch',startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,active:false};
     token.dataset.held='true';
     // Capture on the source cell preserves ordinary tap/click targeting.
-    try{cell.setPointerCapture(event.pointerId);}catch{}
-  });
+    if(!interact)try{cell.setPointerCapture(event.pointerId);}catch{}
+  }
   board.addEventListener('click',event=>{
     if(suppressClick&&event.detail!==0){suppressClick=false;event.preventDefault();event.stopImmediatePropagation();}
   },true);
   board.addEventListener('dragstart',event=>{if(event.target.closest('[data-piece-id]'))event.preventDefault();});
+  // CSS handles normal selection; these also block long-press menus on iOS.
+  board.addEventListener('selectstart',event=>event.preventDefault());
+  board.addEventListener('contextmenu',event=>event.preventDefault());
   board.addEventListener('lostpointercapture',event=>{if(event.pointerId===gesture?.pointerId)cancel();});
-  view.addEventListener('pointermove',move,{passive:false});
-  view.addEventListener('pointerup',end,{passive:false});
-  view.addEventListener('pointercancel',event=>{if(event.pointerId===gesture?.pointerId)cancel();});
+  if(interact){
+    // Ignore small finger jitter so an ordinary tap still selects a piece.
+    interact.pointerMoveTolerance(8);
+    const dragEvent=event=>({
+      pointerId:gesture?.pointerId,clientX:event.clientX,clientY:event.clientY,
+      preventDefault:()=>event.preventDefault()
+    });
+    interact(board).styleCursor(false).draggable({
+      allowFrom:'[data-piece-id]',inertia:false,autoScroll:false,
+      listeners:{
+        start:event=>{if(!gesture){event.interaction.stop();return;}move(dragEvent(event),true);},
+        move:event=>move(dragEvent(event),true),
+        end:event=>end(dragEvent(event))
+      }
+    }).on('down',event=>{
+      down(event);
+      if(gesture)gesture.interaction=event.interaction;
+    }).on('up',event=>{if(gesture&&!gesture.active)end(event);})
+      .on('cancel',()=>cancel());
+  }else{
+    // Pointer-only input also lets the gesture controller run without a browser
+    // in the focused tests. The application always supplies interact.js.
+    board.addEventListener('pointerdown',down);
+    view.addEventListener('pointermove',move,{passive:false});
+    view.addEventListener('pointerup',end,{passive:false});
+    view.addEventListener('pointercancel',event=>{if(event.pointerId===gesture?.pointerId)cancel();});
+  }
   view.addEventListener('blur',cancel);view.addEventListener('resize',cancel);
   view.addEventListener('scroll',cancel,{capture:true,passive:true});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancel();});

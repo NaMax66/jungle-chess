@@ -16,7 +16,7 @@ function node(){
     cloneNode(){return node();}
   };
 }
-function fixture(){
+function fixture(interact){
   const board=node(),cell=node(),target=node(),invalid=node(),token=node(),body=node(),root=node(),view=surface();
   cell.dataset={x:'6',y:'6'};target.dataset={x:'6',y:'5'};invalid.dataset={x:'2',y:'2'};
   token.dataset.pieceId='blue-rat';token.closest=selector=>selector==='.cell'?cell:token;
@@ -25,7 +25,7 @@ function fixture(){
   const doc={...surface(),body,documentElement:root,defaultView:view,hit:target,elementFromPoint(){return this.hit;}};
   board.ownerDocument=doc;
   const ctx={board,cell,target,invalid,token,body,view,doc,state:{pieces:[{id:'blue-rat',owner:'blue'}]},flipped:false,allowed:true,picks:[],drops:[]};
-  ctx.controller=setupPieceDrag({board,getState:()=>ctx.state,isFlipped:()=>ctx.flipped,canDrag:()=>ctx.allowed,getMoves:()=>[{x:6,y:5,capture:'red-cat'}],onPick:id=>ctx.picks.push(id),onDrop:value=>ctx.drops.push(value)});
+  ctx.controller=setupPieceDrag({board,interact,getState:()=>ctx.state,isFlipped:()=>ctx.flipped,canDrag:()=>ctx.allowed,getMoves:()=>[{x:6,y:5,capture:'red-cat'}],onPick:id=>ctx.picks.push(id),onDrop:value=>ctx.drops.push(value)});
   ctx.fire=(where,type,extra={})=>{
     const event={target:token,pointerId:1,pointerType:'mouse',button:0,isPrimary:true,clientX:5,clientY:5,detail:1,prevented:false,preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;},...extra};
     for(const handler of where.listeners.get(type)||[])handler(event);return event;
@@ -81,4 +81,37 @@ test('locked turns, non-primary pointers and right mouse button cannot start a d
   for(const options of [{allowed:false},{isPrimary:false},{button:2}]){
     const f=fixture();f.allowed=options.allowed!==false;f.down(options);f.move();f.up();assert.equal(f.picks.length,0);assert.equal(f.drops.length,0);
   }
+});
+
+function libraryInput(){
+  const handlers={},interaction={stops:0,stop(){this.stops++;}};
+  const api={styleCursor(){return api;},draggable(options){Object.assign(handlers,options.listeners);return api;},on(type,handler){handlers[type]=handler;return api;}};
+  const interact=()=>api;interact.pointerMoveTolerance=()=>{};
+  const f=fixture(interact);
+  f.input=(type,extra={})=>handlers[type]({target:f.token,interaction,pointerId:9,pointerType:'touch',clientX:5,clientY:5,preventDefault(){},...extra});
+  return {...f,interaction};
+}
+
+test('library touch input without mouse button previews and commits once, including outside the source',()=>{
+  const f=libraryInput();f.input('down');assert.equal(f.token.dataset.held,'true');
+  f.input('start',{clientX:70,clientY:70});
+  assert.ok(f.target.classList.contains('drag-over'));
+  assert.equal(f.picks.length,1);assert.equal(f.body.children.length,1);
+  f.input('up',{clientX:70,clientY:70});assert.equal(f.drops.length,0);
+  f.input('end',{clientX:70,clientY:70});f.input('end');
+  assert.equal(f.drops.length,1);assert.equal(f.body.children.length,0);
+  assert.equal(f.token.style.opacity,'');assert.equal(f.interaction.stops,1);
+});
+
+test('library taps retain click selection and touch cancellation never makes a move',()=>{
+  const f=libraryInput();f.input('down');f.input('up');
+  assert.equal(f.token.dataset.held,undefined);assert.equal(f.fire(f.board,'click').prevented,false);
+  f.input('down');f.input('start',{clientX:70,clientY:70});f.input('cancel');f.input('end');
+  assert.equal(f.drops.length,0);assert.equal(f.body.children.length,0);assert.equal(f.token.style.opacity,'');
+});
+
+test('board blocks text selection and long-press menus without blocking ordinary taps',()=>{
+  const f=fixture();assert.equal(f.fire(f.board,'selectstart').prevented,true);
+  assert.equal(f.fire(f.board,'contextmenu').prevented,true);
+  assert.equal(f.fire(f.board,'click').prevented,false);
 });

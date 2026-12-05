@@ -18,6 +18,7 @@
     "node": ">=22"
   },
   "devDependencies": {
+    "interactjs": "1.10.29",
     "wrangler": "4.156.0"
   }
 }
