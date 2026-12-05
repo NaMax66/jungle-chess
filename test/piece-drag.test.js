@@ -12,7 +12,7 @@ function node(){
     append(child){this.children.push(child);child.parent=this;},remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);},
     setAttribute(){},removeAttribute(name){if(name==='data-piece-id')delete this.dataset.pieceId;},
     setPointerCapture:id=>capture.add(id),hasPointerCapture:id=>capture.has(id),releasePointerCapture:id=>capture.delete(id),
-    getBoundingClientRect(){const match=this.style.transform?.match(/translate3d\(([-\d.]+)px,([-\d.]+)px/);return {left:Number(match?.[1]||0),top:Number(match?.[2]||0),width:40,height:40};},
+    getBoundingClientRect(){const match=this.style.transform?.match(/translate3d\(([-\d.]+)px,([-\d.]+)px/);const heldLift=this.dataset.held==='true'?(this.dataset.facingAway==='true'?4:-4):0;return {left:Number(match?.[1]||0),top:Number(match?.[2]||0)+heldLift,width:40,height:40};},
     cloneNode(){return node();}
   };
 }
@@ -69,6 +69,24 @@ test('pieces facing the opposite player lift in the reverse direction for mouse 
     const f=fixture();f.token.dataset.facingAway='true';f.down({pointerType});f.move({pointerType});
     assert.ok(f.body.children[0].getBoundingClientRect().top>65);
     f.up({pointerType});assert.equal(f.drops.length,1);assert.equal(f.body.children.length,0);
+  }
+});
+
+test('crossing cells preserves the initial held offset without adding touch or selection lift',()=>{
+  for(const pointerType of ['mouse','touch'])for(const facingAway of ['false','true']){
+    const f=fixture();f.token.dataset.facingAway=facingAway;f.down({pointerType});
+    const held=f.token.getBoundingClientRect();
+    // Selection may change the source transform; the drag must retain the
+    // geometry seen while holding, rather than measure the selected source.
+    f.picks.push=()=>{f.token.style.transform='translate3d(0px,-20px,0)';};
+    for(const [clientX,clientY,hit] of [[20,20,f.cell],[70,70,f.target],[100,120,f.invalid],[30,30,f.cell]]){
+      f.doc.hit=hit;f.move({pointerType,clientX,clientY});
+      const preview=f.body.children[0].getBoundingClientRect();
+      assert.equal(preview.left-clientX,held.left-5);
+      assert.equal(preview.top-clientY,held.top-5);
+      assert.equal(preview.width,held.width);assert.equal(preview.height,held.height);
+    }
+    f.fire(f.view,'pointercancel');
   }
 });
 test('state changes, rotation, loss of turn, escape and extra fingers cancel stale drags',()=>{

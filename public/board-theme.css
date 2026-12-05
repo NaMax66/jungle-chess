@@ -391,7 +391,7 @@ button[data-motion-lock] { opacity: 1; }
 #board .cell[data-opponent=true].capture, #board .cell[data-opponent=true].capture .piece { cursor: pointer; }
 #board.is-dragging, #board.is-dragging .cell[data-opponent], #board.is-dragging .cell[data-opponent] .piece { cursor: grabbing; }
 html.dragging-piece { user-select: none; -webkit-user-select: none; cursor: grabbing; }
-.piece.piece-drag-preview { z-index: 150; pointer-events: none; cursor: grabbing; will-change: transform; filter: drop-shadow(0 calc(8px * var(--piece-lift-direction, 1)) 7px #302b2559); }
+.piece.piece-drag-preview { z-index: 150; pointer-events: none; cursor: grabbing; will-change: transform; filter: drop-shadow(0 calc(6px * var(--piece-lift-direction, 1)) 4px #302b2540); }
 #board .cell.drag-over { box-shadow: inset 0 0 0 3px #b28a28; background: #e8d394; }
 #board[data-drag-owner=red] .cell.drag-over { box-shadow: inset 0 0 0 3px #af4438; background: #edc8b7; }
 #board .cell.drag-over-capture::after { border-style: solid; }

@@ -43,14 +43,14 @@ export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick
       if(!started&&Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY)<threshold)return;
       // A tap keeps the existing click-to-select behaviour. Only actual movement
       // starts a drag and suppresses its subsequent browser-generated click.
+      // Keep the already lifted geometry. Measuring after selection and adding
+      // another lift made the portrait jump farther away, especially on touch.
+      const rect=gesture.token.getBoundingClientRect();
       delete gesture.token.dataset.held;
       onPick(gesture.id);
       sync();if(!gesture)return;
-      const rect=gesture.token.getBoundingClientRect();
       gesture.active=true;suppressClick=true;gesture.moves=getMoves(gesture.id);
       gesture.offsetX=gesture.startX-rect.left;gesture.offsetY=gesture.startY-rect.top;
-      const direction=gesture.token.dataset.facingAway==='true'?-1:1;
-      gesture.lift=direction*(gesture.touch?Math.min(56,rect.height*.85):4);
       const preview=gesture.token.cloneNode(true);
       preview.removeAttribute('data-piece-id');preview.setAttribute('aria-hidden','true');
       preview.classList.add('piece-drag-preview');
@@ -61,7 +61,7 @@ export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick
       doc.documentElement.classList.add('dragging-piece');
     }
     event.preventDefault();
-    gesture.preview.style.transform=`translate3d(${event.clientX-gesture.offsetX}px,${event.clientY-gesture.offsetY-gesture.lift}px,0)`;
+    gesture.preview.style.transform=`translate3d(${event.clientX-gesture.offsetX}px,${event.clientY-gesture.offsetY}px,0)`;
     paintHover(event.clientX,event.clientY);
   }
   function end(event){
