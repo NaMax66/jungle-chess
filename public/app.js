@@ -1,6 +1,7 @@
 import {animals,initial,terrain,legalMoves,move,other,positionKey} from './engine.js';
 import {terrainIcon,riverMarkup,setupWaterMotion} from './terrain-art.js';
 import {snapshotPieces,animatePieces} from './piece-motion.js';
+import {setupPieceDrag} from './piece-drag.js';
 import {setupBoardView} from './board-view.js';
 import {terrainEntries,terrainGuideIcon,terrainGuideMarkup} from './terrain-guide.js';
 import {setupMusic} from './music.js';
@@ -15,6 +16,7 @@ import {getBoardTheme} from './themes/index.js';
 import {translate,translateMarkup,animalCopy,dateLocale} from './i18n.js';
 document.documentElement.dataset.boardTheme||='classic';
 const $=id=>document.getElementById(id),names={blue:'Жёлтые',red:'Красные'};
+const turnArrow='<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 16 16 4M4 4H16V16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const botMode=document.documentElement.dataset.mode==='bot';
 const onlineMode=document.documentElement.dataset.mode==='online';
 let online=null,onlineRoom=null,humanOwner=null,onlineStatus='Открываем комнату…',onlineUpdates=Promise.resolve(),waitingBoardPreview=false;
@@ -25,6 +27,7 @@ const requestedDifficulty=levels[query.get('difficulty')]?query.get('difficulty'
 const freshMeta=()=>({id:crypto.randomUUID(),createdAt:new Date().toISOString()});
 let state=initial(requestedRules),selected=null,flipped=false,undo=[],difficulty=requestedDifficulty,meta=freshMeta(),weights=baseline;
 let animating=false,thinking=false,botError=false,botEpoch=0,loaded=false;
+let pieceDrag=null;
 const bot=botMode?new BotClient():null;
 try{
   const data=onlineMode?null:JSON.parse(localStorage.getItem(key));
@@ -122,6 +125,7 @@ function updatePieceFace(token,animal,away,rank=null){
   }
 }
 function render({persist=true}={}){
+  pieceDrag?.sync();
   const moves=selected?legalMoves(state,selected):[];
   const last=state.history.at(-1);
   const board=$('board');
@@ -142,6 +146,8 @@ function render({persist=true}={}){
     const isLast=last&&[last.from,last.to].some(([lx,ly])=>lx===x&&ly===y);
     patchAttribute(cell,'class',`cell ${t.type} ${isBridge?'bridge':''} ${bridgeShadow?'bridge-shadow':''} ${p?.id===selected?'selected':''} ${allowed?'legal':''} ${allowed?.capture?'capture':''} ${isLast?'last':''}`);
     patchAttribute(cell,'data-owner',t.owner||'');
+    patchAttribute(cell,'data-opponent',!!p&&p.owner!==(onlineMode?humanOwner:botMode?'blue':state.currentPlayer));
+    patchAttribute(cell,'data-x',x);patchAttribute(cell,'data-y',y);
     patchAttribute(cell,'aria-label',`${coords(x,y)}: ${p?names[p.owner]+' '+animals[p.animal].name:t.type==='water'?'Вода':t.type==='trap'?'Ловушка '+names[t.owner]:t.type==='den'?'Логово '+names[t.owner]:'Пустая клетка'}${allowed?', доступный ход':''}`);
     patchAttribute(cell,'aria-pressed',p?.id===selected&&!!p);
     const seal=terrainIcon(t.type);
@@ -152,6 +158,7 @@ function render({persist=true}={}){
       let token=pieces.get(p.id);
       if(!token){token=document.createElement('span');token.dataset.pieceId=p.id;token.setAttribute('aria-hidden','true');}
       patchAttribute(token,'class',`piece ${p.owner} ${trapped?'is-trapped':''}`);
+      patchAttribute(token,'data-facing-away',facingAway(p.owner));
       updatePieceFace(token,p.animal,facingAway(p.owner),trapped?0:rankOf(state,p.animal));
       if(token.parentNode!==cell)cell.append(token);
     }
@@ -203,17 +210,19 @@ patchAttribute(game,'data-active-player',state.status==='playing'&&(!onlineMode|
 patchAttribute(game,'data-turn-edge',state.status==='playing'?(state.currentPlayer===(flipped?'blue':'red')?'top':'bottom'):'none');
 placeBefore(game,$(flipped?'blue-player':'red-player'),game.firstChild);
 placeBefore(game,$(flipped?'red-player':'blue-player'),game.querySelector('.game-controls')||$('hint'));
-patchAttribute($('turn'),'class','turn '+state.currentPlayer);patchHTML($('turn'),`<div class="turn-orb">${state.status==='finished'?'✦':'↗'}</div><div><b>${state.status==='finished'?(state.winner?'Победили '+names[state.winner].toLowerCase():'Ничья'):botMode&&state.currentPlayer==='red'?'Ход бота':'Ходят '+names[state.currentPlayer].toLowerCase()}</b><small>${state.status==='finished'?state.reason:`Ход ${Math.floor(state.history.length/2)+1} · ${botMode&&state.currentPlayer==='red'?(botError?'Не удалось получить ответ':thinking?'Обдумывает продолжение…':'Готовится к ходу'):selected?animals[state.pieces.find(p=>p.id===selected).animal].name:'Выберите свою фигуру'}`}</small></div>`);
-patchText($('hint'),state.status==='finished'?state.reason:selected?`${animals[state.pieces.find(p=>p.id===selected).animal].name}: ${moves.length?'выберите подсвеченную клетку':'нет доступных ходов — выберите другую фигуру'}`:`Нажмите на ${state.currentPlayer==='blue'?'жёлтую':'красную'} фигуру, чтобы увидеть доступные ходы`);
+patchAttribute($('turn'),'class','turn '+state.currentPlayer);patchHTML($('turn'),`<div class="turn-orb">${state.status==='finished'?'✦':turnArrow}</div><div><b>${state.status==='finished'?(state.winner?'Победили '+names[state.winner].toLowerCase():'Ничья'):botMode&&state.currentPlayer==='red'?'Ход бота':'Ходят '+names[state.currentPlayer].toLowerCase()}</b><small>${state.status==='finished'?state.reason:`Ход ${Math.floor(state.history.length/2)+1} · ${botMode&&state.currentPlayer==='red'?(botError?'Не удалось получить ответ':thinking?'Обдумывает продолжение…':'Готовится к ходу'):selected?animals[state.pieces.find(p=>p.id===selected).animal].name:'Выберите свою фигуру'}`}</small></div>`);
+patchText($('hint'),state.status==='finished'?state.reason:selected?`${animals[state.pieces.find(p=>p.id===selected).animal].name}: ${moves.length?'выберите подсвеченную клетку':'нет доступных ходов — выберите другую фигуру'}`:`Нажмите на ${state.currentPlayer==='blue'?'жёлтую':'красную'} фигуру или перетащите её на доступную клетку`);
 if(botMode&&state.status==='playing'&&state.currentPlayer==='red')patchText($('hint'),botError?'Не удалось рассчитать ход. Повторите попытку или отмените свой ход.':'Бот обдумывает ход. Можно отменить свой ход или начать новую партию.');
 $('bot-retry').hidden=!botError;
 patchText($('session-rules'),`${gameRules(state).name} · версия ${gameRules(state).version}${botMode?' · '+levels[difficulty].name+' бот':''}`);
 $('count').textContent=state.history.length;patchHTML($('history'),state.history.length?state.history.map((m,i)=>`<li>${i+1}. ${animals[m.animal].emoji} ${coords(...m.from)} → ${coords(...m.to)} ${m.capture?'× '+animals[m.capture].emoji:''}</li>`).reverse().join(''):'<li class="empty">Первый ход — начало истории.</li>');$('undo').disabled=onlineMode?(!onlineReady()||!!onlineRoom?.proposal||!state.history.some(m=>m.owner===humanOwner)):!undo.length;$('resign').disabled=state.status!=='playing'||(onlineMode&&!onlineReady());
-if(onlineMode){$('new').disabled=!onlineReady()||!!onlineRoom?.proposal;updateOnlineUI();}document.querySelectorAll('[data-animal]').forEach(button=>{patchText(button.querySelector('b'),rankOf(state,button.dataset.animal));});sizeTrophies();if(persist)save();}
+if(onlineMode){$('new').disabled=!onlineReady()||!!onlineRoom?.proposal;updateOnlineUI();}document.querySelectorAll('[data-animal]').forEach(button=>{patchText(button.querySelector('b'),rankOf(state,button.dataset.animal));});sizeTrophies();pieceDrag?.refresh();if(persist)save();}
 async function transition(update,options={}){
   if(animating)return;
+  pieceDrag?.cancel();
   const board=$('board');
   const before=snapshotPieces(board);
+  if(options.dragFrom&&before.has(options.dragFrom.id))before.get(options.dragFrom.id).rect=options.dragFrom.rect;
   animating=true;
   let controls=[];
   try{
@@ -235,15 +244,16 @@ async function transition(update,options={}){
     }
   }
 }
-async function clickCell(p,x,y){
-  if(animating||state.status!=='playing'||(botMode&&state.currentPlayer==='red')||(onlineMode&&(!onlineReady()||onlineRoom?.proposal||state.currentPlayer!==humanOwner)))return;
+function canPlay(){return !animating&&state.status==='playing'&&!(botMode&&state.currentPlayer==='red')&&!(onlineMode&&(!onlineReady()||onlineRoom?.proposal||state.currentPlayer!==humanOwner));}
+async function clickCell(p,x,y,{dragFrom=null}={}){
+  if(!canPlay())return;
   if(selected){
     const next=move(state,selected,x,y);
     if(next){
       if(onlineMode){onlineAction({type:'move',id:selected,x,y});selected=null;render({persist:false});return;}
       const last=next.history.at(-1);
       const jump=Math.abs(last.from[0]-x)+Math.abs(last.from[1]-y)>1;
-      await transition(()=>{undo.push(state);state=next;selected=null;},{jumpId:jump?last.id:null});
+      await transition(()=>{undo.push(state);state=next;selected=null;},{jumpId:jump?last.id:null,dragFrom,settleId:dragFrom?.id});
       if(state.status==='finished')showResult();
       else runBot();
       return;
@@ -252,7 +262,7 @@ async function clickCell(p,x,y){
   selected=p?.owner===state.currentPlayer?(selected===p.id?null:p.id):null;
   render({persist:false});
 }
-function modal(html,viewer=null,kind=null){$('dialog-content').innerHTML=translateMarkup(html);$('dialog').classList.toggle('facing-away',!!viewer&&facingAway(viewer));$('dialog').classList.toggle('animal-dialog',kind==='animal');if(!$('dialog').open)$('dialog').showModal();}
+function modal(html,viewer=null,kind=null){pieceDrag?.cancel();$('dialog-content').innerHTML=translateMarkup(html);$('dialog').classList.toggle('facing-away',!!viewer&&facingAway(viewer));$('dialog').classList.toggle('animal-dialog',kind==='animal');if(!$('dialog').open)$('dialog').showModal();}
 const animalNotes={
   elephant:{intro:'Самая сильная фигура на поле. Берёт любое животное, но даже ему стоит опасаться маленькой крысы.',ability:'Ходит по суше на одну клетку. В нашей версии слон и крыса могут съесть друг друга. Крыса может атаковать слона и из воды на берег.',historyTitle:'Как взвесить слона',history:'В китайском предании маленький Цао Чун решил задачу, с которой не справились взрослые: как взвесить огромного слона без больших весов? Он предложил завести слона в лодку и отметить уровень воды на борту. Затем слона вывели, а лодку наполнили камнями до той же отметки. Оставалось взвесить камни по отдельности и сложить их вес — столько же весил слон.',source:'https://public.websites.umich.edu/~dporter/sampler/elephant_trans.html',sourceLabel:'Цао Чун взвешивает слона — перевод на сайте Мичиганского университета ↗'},
   lion:{intro:'Сильный охотник, который умеет быстро менять берег и угрожать далёким клеткам.',ability:'Берёт животных силой до 7 включительно. Перепрыгивает реку по прямой — вдоль или поперёк. Любая крыса в воде на пути блокирует прыжок; на клетке приземления можно захватить доступного по силе соперника.',historyTitle:'Гость из Самарканда',history:'Львы не водились в Китае, но стали знаменитыми каменными стражами входов. В 635 году китайскому императору подарили настоящего льва из Самарканда. По описанию музея Миннеаполиса, возможность увидеть живого зверя изменила работу скульпторов: львы стали выглядеть более естественными, сильными и подвижными. Пара таких стражей VIII века сохранилась в музейной коллекции.',source:'https://collections.artsmia.org/art/105465/guardian-lion-china',sourceLabel:'Лев-страж и история подарка — Институт искусств Миннеаполиса ↗'},
@@ -348,7 +358,7 @@ $('open-archive').onclick=()=>{
   $('dialog-content').querySelectorAll('[data-record]').forEach(button=>button.onclick=()=>downloadRecord(records[Number(button.dataset.record)],`battle-${records[Number(button.dataset.record)].id}.json`));
 };
 $('close').onclick=()=>$('dialog').close();$('dialog').addEventListener('click',e=>{if(e.target===$('dialog')&&(e.offsetX<0||e.offsetY<0||e.offsetX>$('dialog').clientWidth||e.offsetY>$('dialog').clientHeight))$('dialog').close();});
-$('rules').onclick=()=>modal(`<div class="eyebrow">${gameRules(state).name} · ВЕРСИЯ ${gameRules(state).version}</div><h2>Добраться до логова</h2><p>${onlineMode?'Два игрока подключены по ссылке. Каждый видит все фишки обращёнными к себе.':botMode?'Вы играете за жёлтых против бота. Все фишки обращены к вам.':'Два игрока сидят друг напротив друга.'} Первыми ходят жёлтые. Нажмите на животное, затем на подсвеченную клетку.</p><ul><li><b>Ход:</b> одна клетка по вертикали или горизонтали. Свои фигуры и своё логово занимать нельзя.</li><li><b>Захват:</b> сильный берёт слабого или равного. Сила указана на фигуре.</li><li><b>Особенности выбранных правил:</b> ${specialRulesText(state)}</li><li><b>Вода:</b> плавает только крыса. Лев и тигр прыгают через реку; любая крыса на линии прыжка блокирует его.</li><li><b>Ловушка:</b> в чужой ловушке сила становится 0. После выхода возвращается.</li><li><b>Победа:</b> войдите в чужое логово, захватите всех зверей или лишите соперника ходов.</li><li><b>Ничья:</b> ${repetitionDescription(state).toLowerCase()} с той же стороной хода или 100 полуходов без захвата.</li></ul><p>Правила фиксируются на партию. ${botMode?'Отмена возвращает ваш ход вместе с ответом бота.':'Отменяйте ходы по согласию обоих игроков.'} ${onlineMode?'Ходы хранятся на сервере комнаты. Отмена и новая партия — по согласию друга. Комната закрывается после 7 дней без действий.':botMode?'Партия сохраняется в браузере. После завершения её можно добровольно отправить разработчику вместе с комментарием.':'Ходы сохраняются только в браузере.'}</p><p class="rules-reference"><a href="https://www.ymimports.com/pages/how-to-play-jungle" target="_blank" rel="noopener noreferrer">Редакция Yellow Mountain Imports ↗</a><small>Для обоих наборов у нас жёлтые начинают первыми; общие условия завершения и ничьей указаны выше.</small></p>`);
+$('rules').onclick=()=>modal(`<div class="eyebrow">${gameRules(state).name} · ВЕРСИЯ ${gameRules(state).version}</div><h2>Добраться до логова</h2><p>${onlineMode?'Два игрока подключены по ссылке. Каждый видит все фишки обращёнными к себе.':botMode?'Вы играете за жёлтых против бота. Все фишки обращены к вам.':'Два игрока сидят друг напротив друга.'} Первыми ходят жёлтые. Нажмите на животное, затем на подсвеченную клетку. Также можно перетащить фигуру на доступную клетку.</p><ul><li><b>Ход:</b> одна клетка по вертикали или горизонтали. Свои фигуры и своё логово занимать нельзя.</li><li><b>Захват:</b> сильный берёт слабого или равного. Сила указана на фигуре.</li><li><b>Особенности выбранных правил:</b> ${specialRulesText(state)}</li><li><b>Вода:</b> плавает только крыса. Лев и тигр прыгают через реку; любая крыса на линии прыжка блокирует его.</li><li><b>Ловушка:</b> в чужой ловушке сила становится 0. После выхода возвращается.</li><li><b>Победа:</b> войдите в чужое логово, захватите всех зверей или лишите соперника ходов.</li><li><b>Ничья:</b> ${repetitionDescription(state).toLowerCase()} с той же стороной хода или 100 полуходов без захвата.</li></ul><p>Правила фиксируются на партию. ${botMode?'Отмена возвращает ваш ход вместе с ответом бота.':'Отменяйте ходы по согласию обоих игроков.'} ${onlineMode?'Ходы хранятся на сервере комнаты. Отмена и новая партия — по согласию друга. Комната закрывается после 7 дней без действий.':botMode?'Партия сохраняется в браузере. После завершения её можно добровольно отправить разработчику вместе с комментарием.':'Ходы сохраняются только в браузере.'}</p><p class="rules-reference"><a href="https://www.ymimports.com/pages/how-to-play-jungle" target="_blank" rel="noopener noreferrer">Редакция Yellow Mountain Imports ↗</a><small>Для обоих наборов у нас жёлтые начинают первыми; общие условия завершения и ничьей указаны выше.</small></p>`);
 $('animals').innerHTML=Object.entries(animals).reverse().map(([id,a])=>`<button type="button" class="animal-row" data-animal="${id}" aria-haspopup="dialog" aria-label="${a.name}: открыть описание" title="${a.name} — особенности и возможности"><span class="emoji" aria-hidden="true">${animalPortrait(id)}</span><span class="animal-name">${a.name}${['lion','tiger','rat'].includes(id)?`<small>${id==='rat'?'ПЛАВАЕТ':'ПРЫГАЕТ ЧЕРЕЗ РЕКУ'}</small>`:''}</span><b>${a.rank}</b><span class="animal-open" aria-hidden="true">↗</span></button>`).join('');
 $('animals').addEventListener('click',event=>{const button=event.target.closest('button[data-animal]');if(button)showAnimal(button.dataset.animal);});
 $('terrain-guide').innerHTML=Object.entries(terrainEntries).map(([id,entry])=>`<button type="button" class="animal-row terrain-row" data-terrain="${id}" aria-haspopup="dialog" aria-label="${entry.name}: открыть описание"><span class="emoji terrain-guide-icon" aria-hidden="true">${terrainGuideIcon(id)}</span><span class="animal-name">${entry.name}</span><span class="animal-open" aria-hidden="true">↗</span></button>`).join('');
@@ -361,6 +371,13 @@ render();
 setupWaterMotion();
 setupBoardView();
 setupMusic();
+pieceDrag=setupPieceDrag({
+  board:$('board'),getState:()=>state,isFlipped:()=>flipped,
+  canDrag:id=>canPlay()&&state.pieces.some(p=>p.id===id&&p.owner===state.currentPlayer),
+  getMoves:id=>legalMoves(state,id),
+  onPick:id=>{selected=id;render({persist:false});},
+  onDrop:({id,x,y,rect})=>{selected=id;clickCell(null,x,y,{dragFrom:{id,rect}});}
+});
 
 const trophySizing=new ResizeObserver(sizeTrophies);
 for(const id of ['board','red-player','blue-player'])trophySizing.observe($(id));
@@ -401,7 +418,7 @@ function updateOnlineUI(){
     if(proposalWasHidden)$(own?'decline-proposal':'accept-proposal').focus();
   }else if(proposalHadFocus)document.querySelector('.game-controls [data-action="flip"]').focus();
   const headline=proposal?(proposal.owner===humanOwner?'Ждём ответа друга':'Ответьте другу'):state.status==='finished'?(state.winner?'Победили '+names[state.winner].toLowerCase():'Ничья'):!joined?(online?.token?'Ждём друга':'Вас пригласили'):!humanOwner?'Оба места заняты':!online?.connected?'Восстанавливаем связь':state.currentPlayer===humanOwner?'Ваш ход':'Ход друга';
-  patchHTML($('turn'),`<div class="turn-orb">${state.status==='finished'?'✦':'↗'}</div><div><b>${headline}</b><small>${onlineRoom?.state.rules.name||gameRules(state).name}</small></div>`);
+  patchHTML($('turn'),`<div class="turn-orb">${state.status==='finished'?'✦':turnArrow}</div><div><b>${headline}</b><small>${onlineRoom?.state.rules.name||gameRules(state).name}</small></div>`);
   if(!onlineReady()||proposal)patchText($('hint'),proposal?(proposal.owner===humanOwner?'Ждём ответа друга. Можно отозвать предложение.':'Ответьте на предложение, чтобы продолжить игру.'):!joined?(online?.token?'Пригласите друга по ссылке.':'Подключаем вас к игре…'):!humanOwner?'Оба места заняты. Вернитесь в браузер, где вы начали игру.':!online?.connected?'Восстанавливаем соединение. Позиция сохранена.':'Ждём подтверждения сервера…');
   else if(state.currentPlayer!==humanOwner&&state.status==='playing')patchText($('hint'),'Сейчас ход друга.');
 }

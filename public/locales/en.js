@@ -28,6 +28,9 @@ export const themeStories={
 };
 
 export const strings={
+  'Нажмите на жёлтую фигуру или перетащите её на доступную клетку':'Select a yellow piece, or drag it to a legal square',
+  'Нажмите на красную фигуру или перетащите её на доступную клетку':'Select a red piece, or drag it to a legal square',
+  'Также можно перетащить фигуру на доступную клетку.':'You can also drag a piece to a legal square.',
   'Начата новая партия':'A new game was started','Начата новая сетевая партия':'A new online game was started','Нет ответа':'No reply','Недопустимый ход':'Illegal move','Подробнее о породе — стандарт FCI ↗':'About the breed — FCI standard ↗','По сети':'Online','С ботом':'Against the bot','Вдвоём':'Two players',
   'Вдвоём на одном устройстве':'Two players on one device','ЛОКАЛЬНАЯ ПАРТИЯ':'LOCAL GAME','ИГРА НА ДВОИХ':'TWO PLAYERS','ИГРА С БОТОМ':'PLAY THE BOT','ПАРТИЯ С БОТОМ':'PLAY THE BOT','С ДРУГОМ ПО СЕТИ':'WITH A FRIEND ONLINE',
   'Игровое поле, 7 столбцов и 9 строк':'Game board, 7 columns and 9 rows','Сыграем ещё одну?':'Shall we play again?',

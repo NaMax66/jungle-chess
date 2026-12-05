@@ -12,7 +12,7 @@ export function snapshotPieces(board) {
   return pieces;
 }
 
-export async function animatePieces(board, before, { jumpId = null } = {}) {
+export async function animatePieces(board, before, { jumpId = null, settleId = null } = {}) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const animations = [];
   const ghosts = [];
@@ -20,7 +20,7 @@ export async function animatePieces(board, before, { jumpId = null } = {}) {
   const hidden = [];
   const after = new Map([...board.querySelectorAll('[data-piece-id]')].map(piece => [piece.dataset.pieceId, piece]));
   const easing = 'cubic-bezier(.22,.7,.25,1)';
-  const duration = jumpId ? 460 : 280;
+  const duration = settleId ? 160 : jumpId ? 460 : 280;
 
   const fly = (clone, from, to, fromAngle, toAngle, delay = 0) => {
     clone.removeAttribute('data-piece-id');
@@ -68,7 +68,7 @@ export async function animatePieces(board, before, { jumpId = null } = {}) {
       if (Math.abs(dx) < .5 && Math.abs(dy) < .5) continue;
       const scale = old.rect.width / rect.width;
       const frames = [{ transform: `translate(${dx}px,${dy}px) scale(${scale})` }];
-      if (id === jumpId) {
+      if (id === jumpId && id !== settleId) {
         frames.push({
           transform: `translate(${dx / 2}px,${dy / 2 - rect.height * .45}px) scale(1.12)`,
           offset: .48

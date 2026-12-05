@@ -1,0 +1,105 @@
+// Pointer Events cover mouse, touch and pen without HTML drag-and-drop's
+// separate mobile behaviour. The engine/UI still decide whether a move is legal.
+export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick,onDrop}){
+  const doc=board.ownerDocument,view=doc.defaultView;
+  let gesture=null,suppressClick=false;
+  function clearHover(){
+    gesture?.hover?.classList.remove('drag-over','drag-over-invalid','drag-over-capture');
+    if(gesture)gesture.hover=null;
+  }
+  function cancel(){
+    if(!gesture)return;
+    const old=gesture;clearHover();gesture=null;
+    delete old.token.dataset.held;
+    old.preview?.remove();
+    if(old.active)old.token.style.opacity=old.opacity;
+    board.classList.remove('is-dragging');delete board.dataset.dragOwner;
+    doc.documentElement.classList.remove('dragging-piece');
+    try{if(old.cell.hasPointerCapture(old.pointerId))old.cell.releasePointerCapture(old.pointerId);}catch{}
+  }
+  function sync(){
+    if(gesture&&(getState()!==gesture.state||isFlipped()!==gesture.flipped||!canDrag(gesture.id)))cancel();
+  }
+  function paintHover(x,y){
+    const cell=doc.elementFromPoint(x,y)?.closest('.cell');
+    const target=cell&&board.contains(cell)?cell:null;
+    if(gesture.hover!==target){clearHover();gesture.hover=target;}
+    if(!target)return null;
+    const point={x:Number(target.dataset.x),y:Number(target.dataset.y)};
+    const legal=gesture.moves.find(m=>m.x===point.x&&m.y===point.y);
+    target.classList.toggle('drag-over',!!legal);
+    target.classList.toggle('drag-over-capture',!!legal?.capture);
+    target.classList.toggle('drag-over-invalid',!legal&&target!==gesture.cell);
+    return legal?point:null;
+  }
+  function refresh(){if(gesture?.active)paintHover(gesture.x,gesture.y);}
+  function move(event){
+    if(!gesture||event.pointerId!==gesture.pointerId)return;
+    sync();if(!gesture)return;
+    gesture.x=event.clientX;gesture.y=event.clientY;
+    if(!gesture.active){
+      const threshold=gesture.touch?10:6;
+      if(Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY)<threshold)return;
+      // A tap keeps the existing click-to-select behaviour. Only actual movement
+      // starts a drag and suppresses its subsequent browser-generated click.
+      delete gesture.token.dataset.held;
+      onPick(gesture.id);
+      sync();if(!gesture)return;
+      const rect=gesture.token.getBoundingClientRect();
+      gesture.active=true;suppressClick=true;gesture.moves=getMoves(gesture.id);
+      gesture.offsetX=gesture.startX-rect.left;gesture.offsetY=gesture.startY-rect.top;
+      const direction=gesture.token.dataset.facingAway==='true'?-1:1;
+      gesture.lift=direction*(gesture.touch?Math.min(56,rect.height*.85):4);
+      const preview=gesture.token.cloneNode(true);
+      preview.removeAttribute('data-piece-id');preview.setAttribute('aria-hidden','true');
+      preview.classList.add('piece-drag-preview');
+      Object.assign(preview.style,{position:'fixed',left:'0',top:'0',width:`${rect.width}px`,height:`${rect.height}px`,margin:'0',opacity:'1',transition:'none',pointerEvents:'none'});
+      doc.body.append(preview);gesture.preview=preview;
+      gesture.opacity=gesture.token.style.opacity;gesture.token.style.opacity='.18';
+      board.classList.add('is-dragging');board.dataset.dragOwner=gesture.owner;
+      doc.documentElement.classList.add('dragging-piece');
+    }
+    event.preventDefault();
+    gesture.preview.style.transform=`translate3d(${event.clientX-gesture.offsetX}px,${event.clientY-gesture.offsetY-gesture.lift}px,0)`;
+    paintHover(event.clientX,event.clientY);
+  }
+  function end(event){
+    if(!gesture||event.pointerId!==gesture.pointerId)return;
+    sync();if(!gesture)return;
+    if(!gesture.active){cancel();return;}
+    event.preventDefault();
+    const target=paintHover(event.clientX,event.clientY);
+    const {id,preview}=gesture,rect=preview.getBoundingClientRect();
+    cancel();
+    if(target)onDrop({id,...target,rect});
+  }
+  board.addEventListener('pointerdown',event=>{
+    if(gesture){if(event.pointerId!==gesture.pointerId)cancel();return;}
+    suppressClick=false;
+    if(event.isPrimary===false||event.button!==0)return;
+    const token=event.target.closest('[data-piece-id]'),cell=token?.closest('.cell');
+    if(!token||!cell||!board.contains(token)||!canDrag(token.dataset.pieceId))return;
+    const piece=getState().pieces.find(p=>p.id===token.dataset.pieceId);
+    if(!piece)return;
+    gesture={id:piece.id,owner:piece.owner,token,cell,state:getState(),flipped:isFlipped(),pointerId:event.pointerId,touch:event.pointerType==='touch',startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,active:false};
+    token.dataset.held='true';
+    // Capture on the source cell preserves ordinary tap/click targeting.
+    try{cell.setPointerCapture(event.pointerId);}catch{}
+  });
+  board.addEventListener('click',event=>{
+    if(suppressClick&&event.detail!==0){suppressClick=false;event.preventDefault();event.stopImmediatePropagation();}
+  },true);
+  board.addEventListener('dragstart',event=>{if(event.target.closest('[data-piece-id]'))event.preventDefault();});
+  board.addEventListener('lostpointercapture',event=>{if(event.pointerId===gesture?.pointerId)cancel();});
+  view.addEventListener('pointermove',move,{passive:false});
+  view.addEventListener('pointerup',end,{passive:false});
+  view.addEventListener('pointercancel',event=>{if(event.pointerId===gesture?.pointerId)cancel();});
+  view.addEventListener('blur',cancel);view.addEventListener('resize',cancel);
+  view.addEventListener('scroll',cancel,{capture:true,passive:true});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancel();});
+  doc.addEventListener('board-theme-change',cancel);
+  doc.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&gesture){event.preventDefault();event.stopImmediatePropagation();cancel();}
+  },true);
+  return {cancel,sync,refresh};
+}

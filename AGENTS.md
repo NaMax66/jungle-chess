@@ -32,6 +32,7 @@
 - Bot weights have a schema/version and ruleset compatibility, with a built-in baseline fallback. MCTL training and remote weight publishing are future work; do not deploy services to implement the current browser bot.
 
 - Keep board cells, portrait image nodes, river SVG/animations and player panels stable across selection renders. Use incremental DOM updates; never clear/rebuild the board or reinsert already positioned player panels on each click. Selection-only updates must not serialize saved games.
+- `public/piece-drag.js` handles mouse/touch/pen via Pointer Events. Keep tap/click and keyboard play working. Show a floating portrait and legal/illegal drop highlights; cancel on position/turn/view changes and pointer cancellation. Drag/drop must call the same UI/engine move path, preserve online server authority and never move a piece just because the pointer hovers over a square.
 
 - Current bot strength is accepted (2026-10-30). Keep local game recording; defer further strength tuning, MCTL factory, remote collection/publishing and distillation until requested. Future work is recorded in `IDEAS.md`.
 

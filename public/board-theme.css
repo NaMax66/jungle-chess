@@ -50,10 +50,13 @@ h1 em { color: var(--red); }
 .intro-label span { color: #93836b; }
 
 .turn-orb {
+  flex-shrink: 0;
+  line-height: 1;
   background: #dfb446;
   border-color: #eae0c4;
   color: #40321d;
 }
+.turn-orb svg { display: block; width: 16px; height: 16px; }
 .turn.red .turn-orb {
   background: var(--red);
   border-color: #ebd6ca;
@@ -368,8 +371,20 @@ button[data-motion-lock] { opacity: 1; }
   box-shadow: inset 0 0 0 2px #73592c !important;
   background: #e0c993 !important;
 }
-.selected .piece { transform: translateY(-2px) scale(1.05); }
+.piece[data-facing-away=true] { --piece-lift-direction: -1; }
+.selected .piece { transform: translateY(calc(-2px * var(--piece-lift-direction, 1))) scale(1.05); }
 .selected .piece.is-trapped { transform: scale(1.03); }
+#board .piece { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+#board .piece[data-held=true] { transform: translateY(calc(-4px * var(--piece-lift-direction, 1))) scale(1.06); filter: drop-shadow(0 calc(6px * var(--piece-lift-direction, 1)) 4px #302b2540); cursor: grabbing; }
+#board .cell[data-opponent=true], #board .cell[data-opponent=true] .piece { cursor: not-allowed; }
+#board .cell[data-opponent=true].capture, #board .cell[data-opponent=true].capture .piece { cursor: pointer; }
+#board.is-dragging, #board.is-dragging .cell[data-opponent], #board.is-dragging .cell[data-opponent] .piece { cursor: grabbing; }
+html.dragging-piece { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.piece.piece-drag-preview { z-index: 150; pointer-events: none; cursor: grabbing; will-change: transform; filter: drop-shadow(0 calc(8px * var(--piece-lift-direction, 1)) 7px #302b2559); }
+#board .cell.drag-over { box-shadow: inset 0 0 0 3px #b28a28; background: #e8d394; }
+#board[data-drag-owner=red] .cell.drag-over { box-shadow: inset 0 0 0 3px #af4438; background: #edc8b7; }
+#board .cell.drag-over-capture::after { border-style: solid; }
+#board .cell.drag-over-invalid { outline: 2px dashed #a44d44; outline-offset: -4px; }
 .legal::after {
   z-index: 3;
   width: 19%;
