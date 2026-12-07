@@ -10,7 +10,7 @@ Select pieces by clicking or drag them with a mouse, touch or pen. Dragging show
 
 The lobby and all game modes have an RU / EN switch in the header. On the first visit, the primary browser language is used: Russian for `ru`, English for all others. A manual choice takes precedence and is stored separately from games (`jungle-chess-language`); switching languages reloads the presentation and restores the current position/seat through existing saves. `public/i18n.js`, `public/language.js` and `public/locales/en.js` translate only the interface, including animal and theme cards. Rules versions, records and Russian link-preview metadata remain unchanged. `?lang=en` / `?lang=ru` let you check a specific page's language.
 
-The shared controls panel includes **Logs** for drag diagnostics. The last 160 gesture events stay in memory until reload; the journal contains geometry and browser/display details, without room links, seat keys or saved games. Review or download the JSON, then open an email draft addressed to `support@selfkit.org` and attach the file manually. Nothing is sent automatically.
+**Contact support** is available in the footer of the lobby and all game modes; the shared game controls also have a **Support** button. The contact form prepares an email to `support@selfkit.org` with the player's message and a short diagnostic summary. Technical details start collapsed. The browser compresses the report into a JC1 code and inserts it into the email body; no file attachment is needed. Copying the full request is also available. Up to 160 gesture/view events and eight distinct JS errors stay in memory until reload. Repeated errors use counters; only error type and source location are stored, without messages, stacks, rejected values, room links, seat keys or saved games. The encoded mail link is capped at 2,000 characters; older movement samples are removed first, with omissions recorded in the code. If the message itself is too long, copy and paste the complete request. Format and local decoder: [docs/support-code.md](docs/support-code.md). Nothing is sent automatically.
 
 Requires Node.js 22 or newer and `npm install`. Wrangler is a development dependency for local online rooms; no libraries have been added to the client.
 
@@ -25,6 +25,8 @@ npm run preview
 Development: http://localhost:8080. Set `PORT` to change the port. `dev` serves sources from `public/` and starts the local room Worker on 8787; `preview` serves the built `dist/` (run `npm run dev:rooms` separately for rooms).
 
 Same-device play lives at `/local/` (`public/local/index.html`), with its own Russian link-preview metadata. The root `/` is the lobby with mode, rules and difficulty selection. Bot play lives at `/bot/`; invite-link online play at `/online/`. Cloudflare and the local server use the redirect rules in `public/_redirects`.
+
+On iPad/iPhone, the expanded board stays inside the page to avoid the browser’s swipe-to-exit fullscreen gesture. Touch movement on the board blocks native scrolling; ordinary scrolling outside the board remains available. View changes cancel active drags and movement animations, and an animation timeout prevents a missing browser completion event from locking play.
 
 ## GitHub → Cloudflare
 

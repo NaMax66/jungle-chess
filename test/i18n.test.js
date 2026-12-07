@@ -32,6 +32,12 @@ test('dynamic game labels, results, error text and Chinese symbols translate wit
   assert.equal(translate('Крыса: выберите подсвеченную клетку','ru'),'Крыса: выберите подсвеченную клетку');
   assert.equal(JSON.stringify(rules),snapshot);
 });
+
+test('support entry points and form labels follow the selected language',()=>{
+  for(const [ru,en] of [['Поддержка','Support'],['Связаться с поддержкой','Contact support'],['Сообщение','Message'],['Технические сведения','Technical details'],['Скопировать обращение','Copy support request']]){
+    assert.equal(translate(ru,'en'),en);assert.equal(translate(ru,'ru'),ru);
+  }
+});
 test('every animal and terrain card has English copy and translated themes preserve assets and sources',()=>{
   for(const id of ['rat','cat','dog','wolf','leopard','tiger','lion','elephant']){
     const note=animalCopy(id,'en');assert.ok(note.intro&&note.ability&&note.history);assert.equal(/[А-Яа-яЁё]/.test(Object.values(note).join(' ')),false);

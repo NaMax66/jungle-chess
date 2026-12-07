@@ -1,4 +1,9 @@
 import {translate,translateMarkup} from './i18n.js';
+export function usesPageFullscreen({userAgent='',platform='',maxTouchPoints=0}={}){
+  // iPadOS may identify itself as a desktop Mac. Keep its large board inside
+  // the page so the browser's swipe-to-exit gesture cannot intercept pieces.
+  return /iPad|iPhone|iPod/.test(userAgent)||(/Mac/.test(platform)&&maxTouchPoints>1);
+}
 export function setupBoardView() {
   const root = document.documentElement;
   const game = document.querySelector('.game');
@@ -47,6 +52,7 @@ export function setupBoardView() {
 
   const collapse = async () => {
     if (!expanded) return;
+    document.dispatchEvent(new CustomEvent('board-view-change',{detail:{expanded:false,pageFullscreen:usesPageFullscreen(navigator)}}));
     expanded = false;
     root.classList.remove('board-expanded');
     syncView();
@@ -59,6 +65,7 @@ export function setupBoardView() {
   };
   const enter = async (opener) => {
     if (expanded) return;
+    document.dispatchEvent(new CustomEvent('board-view-change',{detail:{expanded:true,pageFullscreen:usesPageFullscreen(navigator)}}));
     previousScroll = window.scrollY;
     returnFocus = opener;
     expanded = true;
@@ -66,7 +73,7 @@ export function setupBoardView() {
     syncView();
     toggle.focus({ preventScroll: true });
     // Embedded browsers can decline native fullscreen; the viewport layout still works.
-    if (!document.fullscreenElement && root.requestFullscreen) {
+    if (!usesPageFullscreen(navigator) && !document.fullscreenElement && root.requestFullscreen) {
       try {
         await root.requestFullscreen();
         ownsFullscreen = true;

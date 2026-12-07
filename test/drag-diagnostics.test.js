@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDragLog,diagnosticMailto} from '../public/drag-diagnostics.js';
+import {createDragLog,setupErrorDiagnostics} from '../public/drag-diagnostics.js';
 
 test('drag logs bound memory and allowlist geometry, excluding state and credentials',()=>{
   const log=createDragLog(2);
@@ -12,10 +12,39 @@ test('drag logs bound memory and allowlist geometry, excluding state and credent
   log.clear();assert.deepEqual(log.snapshot(),[]);
 });
 
-test('email draft encodes recipient and includes only a short tail of geometry',()=>{
-  const events=Array.from({length:160},(_,x)=>({type:'move',x}));
-  const url=diagnosticMailto('tester+logs@example.com',{schemaVersion:1,environment:{mode:'local'},events});
-  assert.ok(url.startsWith('mailto:tester%2Blogs%40example.com?'));
-  const body=new URLSearchParams(url.split('?')[1]).get('body');
-  assert.match(body,/"x":155/);assert.match(body,/"x":159/);assert.doesNotMatch(body,/"x":154/);
+
+
+test('view transitions and animation timeouts keep only explicit diagnostic flags',()=>{
+  const log=createDragLog();
+  log.record({type:'view-enter',expanded:true,pageFullscreen:true,nativeFullscreen:false,animating:false,room:'private'});
+  log.record({type:'motion-timeout',animating:true,error:'private'});
+  const entries=log.snapshot();
+  assert.equal(entries[0].expanded,true);assert.equal(entries[0].pageFullscreen,true);
+  assert.equal(entries[1].type,'motion-timeout');assert.equal(entries[1].animating,true);
+  assert.doesNotMatch(JSON.stringify(entries),/private|room|error/);
+});
+
+test('repeated JS errors use a counter and only eight distinct locations are retained',()=>{
+  const log=createDragLog();
+  for(let i=0;i<1000;i++)log.recordError({kind:'error',name:'TypeError',file:'https://example.com/app.js?token=secret',line:42,column:3});
+  assert.equal(log.errors().length,1);assert.equal(log.errors()[0].count,1000);
+  assert.equal(log.errors()[0].file,'app.js');
+  assert.doesNotMatch(JSON.stringify(log.errors()),/secret|https|signature/);
+  for(let line=1;line<=9;line++)log.recordError({kind:'error',name:'Error',line});
+  assert.equal(log.errors().length,8);assert.equal(log.errors()[0].line,2);
+  log.clear();assert.deepEqual(log.errors(),[]);
+});
+
+test('error and rejection handlers retain a source location without exposing messages, stacks or rejected values',()=>{
+  const log=createDragLog(),view=new EventTarget();setupErrorDiagnostics(log,view);
+  const error=new TypeError('private-seat-token');
+  error.stack='TypeError: private-seat-token\ncallback@https://example.com/piece-drag.js:73:9';
+  const event=Object.assign(new Event('error',{cancelable:true}),{error,filename:'https://example.com/piece-drag.js?seat=private',lineno:73,colno:9});
+  view.dispatchEvent(event);
+  view.dispatchEvent(Object.assign(new Event('unhandledrejection'),{reason:error}));
+  view.dispatchEvent(Object.assign(new Event('unhandledrejection'),{reason:{token:'private'}}));
+  const entries=log.errors();
+  assert.equal(entries[0].name,'TypeError');assert.equal(entries[1].file,'piece-drag.js');assert.equal(entries[1].line,73);
+  assert.equal(entries[2].name,'Error');assert.equal(event.defaultPrevented,false);
+  assert.doesNotMatch(JSON.stringify(entries),/private|https|stack|token|message|reason/);
 });

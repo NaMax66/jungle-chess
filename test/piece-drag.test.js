@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {setupPieceDrag} from '../public/piece-drag.js';
 
 function surface(){
-  return {listeners:new Map(),addEventListener(type,fn){const handlers=this.listeners.get(type)||[];handlers.push(fn);this.listeners.set(type,handlers);}};
+  return {listeners:new Map(),listenerOptions:new Map(),addEventListener(type,fn,options){const handlers=this.listeners.get(type)||[];handlers.push(fn);this.listeners.set(type,handlers);this.listenerOptions.set(type,options);}};
 }
 function node(){
   const classes=new Set(),capture=new Set();
@@ -102,8 +102,8 @@ test('source animation between pointer-down and leaving the cell cannot shift th
   assert.equal(f.body.children[0].getBoundingClientRect().left,held.left+110);
   assert.equal(f.body.children[0].getBoundingClientRect().top,held.top-80);
 });
-test('state changes, rotation, loss of turn, escape and extra fingers cancel stale drags',()=>{
-  for(const action of [f=>{f.state={...f.state};f.controller.sync();},f=>{f.flipped=true;f.controller.sync();},f=>{f.allowed=false;f.controller.sync();},f=>f.fire(f.doc,'keydown',{key:'Escape'}),f=>f.down({pointerId:2,isPrimary:false,pointerType:'touch'}),f=>f.fire(f.view,'blur'),f=>f.fire(f.view,'resize')]){
+test('state changes, rotation, view changes, loss of turn, escape and extra fingers cancel stale drags',()=>{
+  for(const action of [f=>{f.state={...f.state};f.controller.sync();},f=>{f.flipped=true;f.controller.sync();},f=>{f.allowed=false;f.controller.sync();},f=>f.fire(f.doc,'keydown',{key:'Escape'}),f=>f.down({pointerId:2,isPrimary:false,pointerType:'touch'}),f=>f.fire(f.view,'blur'),f=>f.fire(f.view,'resize'),f=>f.fire(f.doc,'board-view-change'),f=>f.fire(f.doc,'fullscreenchange')]){
     const f=fixture();f.down();f.move();action(f);f.up();
     assert.equal(f.drops.length,0);assert.equal(f.body.children.length,0);assert.equal(f.token.style.opacity,'');
   }
@@ -144,5 +144,17 @@ test('library taps retain click selection and touch cancellation never makes a m
 test('board blocks text selection and long-press menus without blocking ordinary taps',()=>{
   const f=fixture();assert.equal(f.fire(f.board,'selectstart').prevented,true);
   assert.equal(f.fire(f.board,'contextmenu').prevented,true);
+  assert.equal(f.fire(f.board,'click').prevented,false);
+});
+
+test('board touch movement cancels native scrolling before drag threshold without blocking taps elsewhere',()=>{
+  const f=fixture();
+  assert.deepEqual(f.board.listenerOptions.get('touchmove'),{passive:false});
+  f.down({pointerType:'touch'});
+  assert.equal(f.fire(f.board,'touchmove',{cancelable:true}).prevented,true);
+  assert.equal(f.picks.length,0);
+  assert.equal(f.fire(f.board,'touchmove',{cancelable:false}).prevented,false);
+  assert.equal(f.fire(f.doc,'touchmove',{cancelable:true}).prevented,false);
+  f.up({pointerType:'touch'});
   assert.equal(f.fire(f.board,'click').prevented,false);
 });

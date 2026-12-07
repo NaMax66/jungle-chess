@@ -1,4 +1,6 @@
 import {rulesets} from './rulesets.js';
+import {setupDragDiagnostics} from './drag-diagnostics.js';
+setupDragDiagnostics();
 const rules=document.getElementById('lobby-rules');
 const difficulty=document.getElementById('lobby-difficulty');
 const update=()=>{

@@ -21,6 +21,11 @@ export async function animatePieces(board, before, { jumpId = null, settleId = n
   const after = new Map([...board.querySelectorAll('[data-piece-id]')].map(piece => [piece.dataset.pieceId, piece]));
   const easing = 'cubic-bezier(.22,.7,.25,1)';
   const duration = settleId ? 160 : jumpId ? 460 : 280;
+  // WebKit can leave animation.finished pending across fullscreen/visibility
+  // changes. Always release the UI lock even if the browser loses an animation.
+  const cancelAnimations=()=>{for(const animation of animations)animation.cancel();};
+  const onVisibility=()=>{if(document.hidden)cancelAnimations();};
+  let watchdog;
 
   const fly = (clone, from, to, fromAngle, toAngle, delay = 0) => {
     clone.removeAttribute('data-piece-id');
@@ -45,6 +50,9 @@ export async function animatePieces(board, before, { jumpId = null, settleId = n
   };
 
   try {
+    document.addEventListener('board-view-change',cancelAnimations);
+    document.addEventListener('fullscreenchange',cancelAnimations);
+    document.addEventListener('visibilitychange',onVisibility);
     for (const [id, piece] of after) {
       const old = before.get(id);
       if (old?.isTrophy) {
@@ -107,8 +115,17 @@ export async function animatePieces(board, before, { jumpId = null, settleId = n
         { opacity: 0, transform: 'scale(.65)' }
       ], { duration: 150, delay: duration - 150, easing, fill: 'forwards' }));
     }
-    await Promise.all(animations.map(animation => animation.finished.catch(() => {})));
+    await Promise.race([
+      Promise.all(animations.map(animation => animation.finished.catch(() => {}))),
+      new Promise(resolve=>{watchdog=setTimeout(()=>{
+        document.dispatchEvent(new Event('piece-motion-timeout'));resolve();
+      },duration+500);})
+    ]);
   } finally {
+    clearTimeout(watchdog);
+    document.removeEventListener('board-view-change',cancelAnimations);
+    document.removeEventListener('fullscreenchange',cancelAnimations);
+    document.removeEventListener('visibilitychange',onVisibility);
     for (const ghost of ghosts) ghost.remove();
     for (const piece of raised) piece.style.removeProperty('z-index');
     for (const piece of hidden) piece.style.removeProperty('visibility');

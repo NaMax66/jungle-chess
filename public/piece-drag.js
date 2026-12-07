@@ -109,6 +109,12 @@ export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick
   // CSS handles normal selection; these also block long-press menus on iOS.
   board.addEventListener('selectstart',event=>event.preventDefault());
   board.addEventListener('contextmenu',event=>event.preventDefault());
+  // Cancel Safari's native scroll gesture on its first movement, before the
+  // drag threshold is reached. Do not cancel touchstart: taps still need clicks.
+  // Touch events keep their original target, even after leaving the board.
+  board.addEventListener('touchmove',event=>{
+    if(event.cancelable)event.preventDefault();
+  },{passive:false});
   board.addEventListener('lostpointercapture',event=>{if(event.pointerId===gesture?.pointerId)cancel();});
   if(interact){
     // Ignore small finger jitter so an ordinary tap still selects a piece.
@@ -141,6 +147,8 @@ export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick
   view.addEventListener('scroll',cancel,{capture:true,passive:true});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancel();});
   doc.addEventListener('board-theme-change',cancel);
+  doc.addEventListener('board-view-change',cancel);
+  doc.addEventListener('fullscreenchange',cancel);
   doc.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&gesture){event.preventDefault();event.stopImmediatePropagation();cancel();}
   },true);
