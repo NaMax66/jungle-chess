@@ -12,7 +12,7 @@ function node(){
     append(child){this.children.push(child);child.parent=this;},remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);},
     setAttribute(){},removeAttribute(name){if(name==='data-piece-id')delete this.dataset.pieceId;},
     setPointerCapture:id=>capture.add(id),hasPointerCapture:id=>capture.has(id),releasePointerCapture:id=>capture.delete(id),
-    getBoundingClientRect(){const match=this.style.transform?.match(/translate3d\(([-\d.]+)px,([-\d.]+)px/);const heldLift=this.dataset.held==='true'?(this.dataset.facingAway==='true'?4:-4):0;return {left:Number(match?.[1]||0),top:Number(match?.[2]||0)+heldLift,width:40,height:40};},
+    getBoundingClientRect(){const match=this.style.transform?.match(/translate3d\(([-\d.]+)px,([-\d.]+)px/);const heldLift=this.dataset.held==='true'?(this.dataset.facingAway==='true'?4:-4):0;return {left:parseFloat(this.style.left)||Number(match?.[1]||0),top:(parseFloat(this.style.top)||Number(match?.[2]||0))+heldLift,width:40,height:40};},
     cloneNode(){return node();}
   };
 }
@@ -88,6 +88,19 @@ test('crossing cells preserves the initial held offset without adding touch or s
     }
     f.fire(f.view,'pointercancel');
   }
+});
+
+test('source animation between pointer-down and leaving the cell cannot shift the preview',()=>{
+  const f=fixture();f.token.style.transform='translate3d(120px,240px,0)';
+  f.down({clientX:140,clientY:260,pointerType:'touch'});
+  const held=f.token.getBoundingClientRect();
+  f.token.style.transform='translate3d(115px,250px,0)';
+  f.move({clientX:190,clientY:310,pointerType:'touch'});
+  const preview=f.body.children[0].getBoundingClientRect();
+  assert.equal(preview.left,held.left+50);assert.equal(preview.top,held.top+50);
+  f.move({clientX:250,clientY:180,pointerType:'touch'});
+  assert.equal(f.body.children[0].getBoundingClientRect().left,held.left+110);
+  assert.equal(f.body.children[0].getBoundingClientRect().top,held.top-80);
 });
 test('state changes, rotation, loss of turn, escape and extra fingers cancel stale drags',()=>{
   for(const action of [f=>{f.state={...f.state};f.controller.sync();},f=>{f.flipped=true;f.controller.sync();},f=>{f.allowed=false;f.controller.sync();},f=>f.fire(f.doc,'keydown',{key:'Escape'}),f=>f.down({pointerId:2,isPrimary:false,pointerType:'touch'}),f=>f.fire(f.view,'blur'),f=>f.fire(f.view,'resize')]){

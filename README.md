@@ -10,6 +10,8 @@ Select pieces by clicking or drag them with a mouse, touch or pen. Dragging show
 
 The lobby and all game modes have an RU / EN switch in the header. On the first visit, the primary browser language is used: Russian for `ru`, English for all others. A manual choice takes precedence and is stored separately from games (`jungle-chess-language`); switching languages reloads the presentation and restores the current position/seat through existing saves. `public/i18n.js`, `public/language.js` and `public/locales/en.js` translate only the interface, including animal and theme cards. Rules versions, records and Russian link-preview metadata remain unchanged. `?lang=en` / `?lang=ru` let you check a specific page's language.
 
+The shared controls panel includes **Logs** for drag diagnostics. The last 160 gesture events stay in memory until reload; the journal contains geometry and browser/display details, without room links, seat keys or saved games. Review or download the JSON, then open an email draft addressed to `support@selfkit.org` and attach the file manually. Nothing is sent automatically.
+
 Requires Node.js 22 or newer and `npm install`. Wrangler is a development dependency for local online rooms; no libraries have been added to the client.
 
 ```sh

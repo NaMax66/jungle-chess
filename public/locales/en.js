@@ -28,6 +28,16 @@ export const themeStories={
 };
 
 export const strings={
+  'Логи':'Logs',
+  'Диагностика перетаскивания':'Drag diagnostics',
+  'Журнал содержит только последние жесты, координаты фишки и указателя, размер экрана и версию браузера. Хранится в памяти до перезагрузки. Отправка откроет черновик письма; приложите скачанный файл вручную.':'The log contains only recent gestures, piece and pointer coordinates, screen size and browser version. It stays in memory until reload. Email opens a draft; attach the downloaded file manually.',
+  'Email получателя':'Recipient email',
+  'Журнал диагностики':'Diagnostic log',
+  'Скачать логи':'Download logs',
+  'Открыть письмо':'Open email draft',
+  'Очистить':'Clear',
+  'Опишите проблему и приложите скачанный файл журнала.':'Describe the problem and attach the downloaded log file.',
+  'Письмо не отправлено автоматически. Проверьте получателя и приложите файл журнала в почтовом приложении.':'The email was not sent automatically. Check the recipient and attach the log file in your mail app.',
   'Нажмите на жёлтую фигуру или перетащите её на доступную клетку':'Select a yellow piece, or drag it to a legal square',
   'Нажмите на красную фигуру или перетащите её на доступную клетку':'Select a red piece, or drag it to a legal square',
   'Также можно перетащить фигуру на доступную клетку.':'You can also drag a piece to a legal square.',

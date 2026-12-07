@@ -1,14 +1,22 @@
 // interact.js normalizes touch/pen/mouse input, including Safari touch fallback.
 // The engine/UI still decide whether a move is legal.
-export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick,onDrop,interact}){
+export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick,onDrop,interact,onDiagnostic=()=>{}}){
   const doc=board.ownerDocument,view=doc.defaultView;
   let gesture=null,suppressClick=false;
+  function report(type,extra={}){
+    if(!gesture)return;
+    const rect=gesture.preview?.getBoundingClientRect()||gesture.rect;
+    onDiagnostic({type,pointer:gesture.touch?'touch':gesture.pointerType,flipped:gesture.flipped,
+      x:gesture.x,y:gesture.y,left:rect.left,top:rect.top,width:rect.width,height:rect.height,
+      offsetX:gesture.startX-gesture.rect.left,offsetY:gesture.startY-gesture.rect.top,...extra});
+  }
   function clearHover(){
     gesture?.hover?.classList.remove('drag-over','drag-over-invalid','drag-over-capture');
     if(gesture)gesture.hover=null;
   }
-  function cancel(){
+  function cancel(completed=false){
     if(!gesture)return;
+    if(completed!==true)report('cancel');
     const old=gesture;clearHover();gesture=null;
     old.interaction?.stop();
     delete old.token.dataset.held;
@@ -43,26 +51,29 @@ export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick
       if(!started&&Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY)<threshold)return;
       // A tap keeps the existing click-to-select behaviour. Only actual movement
       // starts a drag and suppresses its subsequent browser-generated click.
-      // Keep the already lifted geometry. Measuring after selection and adding
-      // another lift made the portrait jump farther away, especially on touch.
-      const rect=gesture.token.getBoundingClientRect();
+      // Freeze the held geometry at pointer-down, before moving off the source
+      // or selecting it. Never remeasure an animated source at drag-start.
+      const rect=gesture.rect;
       delete gesture.token.dataset.held;
       onPick(gesture.id);
       sync();if(!gesture)return;
       gesture.active=true;suppressClick=true;gesture.moves=getMoves(gesture.id);
-      gesture.offsetX=gesture.startX-rect.left;gesture.offsetY=gesture.startY-rect.top;
       const preview=gesture.token.cloneNode(true);
       preview.removeAttribute('data-piece-id');preview.setAttribute('aria-hidden','true');
       preview.classList.add('piece-drag-preview');
-      Object.assign(preview.style,{position:'fixed',left:'0',top:'0',width:`${rect.width}px`,height:`${rect.height}px`,margin:'0',opacity:'1',transition:'none',pointerEvents:'none'});
+      Object.assign(preview.style,{position:'fixed',left:`${rect.left}px`,top:`${rect.top}px`,width:`${rect.width}px`,height:`${rect.height}px`,margin:'0',opacity:'1',transition:'none',transform:'none',pointerEvents:'none'});
       doc.body.append(preview);gesture.preview=preview;
       gesture.opacity=gesture.token.style.opacity;gesture.token.style.opacity='.18';
       board.classList.add('is-dragging');board.dataset.dragOwner=gesture.owner;
       doc.documentElement.classList.add('dragging-piece');
+      report('start');
     }
     event.preventDefault();
-    gesture.preview.style.transform=`translate3d(${event.clientX-gesture.offsetX}px,${event.clientY-gesture.offsetY}px,0)`;
+    gesture.preview.style.left=`${gesture.rect.left+event.clientX-gesture.startX}px`;
+    gesture.preview.style.top=`${gesture.rect.top+event.clientY-gesture.startY}px`;
     paintHover(event.clientX,event.clientY);
+    const now=Date.now();
+    if(!gesture.lastReport||now-gesture.lastReport>=100){report('move');gesture.lastReport=now;}
   }
   function end(event){
     if(!gesture||event.pointerId!==gesture.pointerId)return;
@@ -71,7 +82,9 @@ export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick
     event.preventDefault();
     const target=paintHover(event.clientX,event.clientY);
     const {id,preview}=gesture,rect=preview.getBoundingClientRect();
-    cancel();
+    gesture.x=event.clientX;gesture.y=event.clientY;
+    report('drop',{legal:!!target});
+    cancel(true);
     if(target)onDrop({id,...target,rect});
   }
   function down(event){
@@ -82,8 +95,10 @@ export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick
     if(!token||!cell||!board.contains(token)||!canDrag(token.dataset.pieceId))return;
     const piece=getState().pieces.find(p=>p.id===token.dataset.pieceId);
     if(!piece)return;
-    gesture={id:piece.id,owner:piece.owner,token,cell,state:getState(),flipped:isFlipped(),pointerId:event.pointerId,touch:event.pointerType==='touch',startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,active:false};
+    gesture={id:piece.id,owner:piece.owner,token,cell,state:getState(),flipped:isFlipped(),pointerId:event.pointerId,pointerType:event.pointerType||'mouse',touch:event.pointerType==='touch',startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,active:false};
     token.dataset.held='true';
+    gesture.rect=token.getBoundingClientRect();
+    report('down');
     // Capture on the source cell preserves ordinary tap/click targeting.
     if(!interact)try{cell.setPointerCapture(event.pointerId);}catch{}
   }
