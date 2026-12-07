@@ -17,9 +17,10 @@ export function createDragLog(limit=160){
       entries.push(entry);if(entries.length>limit)entries.shift();
     },
     snapshot(){return entries.map(entry=>({...entry}));},
-    recordError({kind,name,file,line,column,count=1}){
+    recordError({kind,name,file,line,column,count=1,code}){
       count=Number.isSafeInteger(count)&&count>0?count:1;
       const entry={kind:kind==='unhandledrejection'?kind:'error',name:['Error','TypeError','ReferenceError','SyntaxError','RangeError','URIError','EvalError','AbortError','TimeoutError'].includes(name)?name:'Error'};
+      if(['module-load','module-export','module-syntax','module-runtime','startup-timeout'].includes(code))entry.code=code;
       const source=typeof file==='string'?file.split(/[?#]/)[0].split('/').pop():'';
       if(/^[\w.-]{1,64}\.js$/.test(source))entry.file=source;
       for(const [key,value] of Object.entries({line,column}))if(Number.isSafeInteger(value)&&value>0)entry[key]=value;
@@ -66,7 +67,8 @@ export function setupDragDiagnostics({openDialog}={}){
   document.querySelector('.game-controls')?.append(button);
   const showSupport=()=>{
     const root=document.documentElement;
-    const report={schemaVersion:1,environment:{mode:root.dataset.mode,theme:root.dataset.boardTheme,language:root.lang,startup:window.jungleChessStartup?.report().environment.startup,secureContext:window.isSecureContext===true,version:document.querySelector('meta[name="jungle-chess-version"]')?.content,commit:document.querySelector('meta[name="jungle-chess-commit"]')?.content,
+    const startupEnvironment=window.jungleChessStartup?.report().environment;
+    const report={schemaVersion:1,environment:{mode:root.dataset.mode,theme:root.dataset.boardTheme,language:root.lang,startup:startupEnvironment?.startup,startupStage:startupEnvironment?.startupStage,startupElapsedMs:startupEnvironment?.startupElapsedMs,secureContext:window.isSecureContext===true,version:document.querySelector('meta[name="jungle-chess-version"]')?.content,commit:document.querySelector('meta[name="jungle-chess-commit"]')?.content,
       viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},browser:navigator.userAgent,...viewState()},events:log.snapshot(),errors:log.errors()};
     const text=JSON.stringify(report,null,2);
     openDialog(`<h2>Связаться с поддержкой</h2><p>Расскажите, что произошло. Мы подготовим письмо на <a href="mailto:support@selfkit.org">support@selfkit.org</a> в вашем почтовом приложении.</p><form id="drag-diagnostics-form"><label for="support-message">Сообщение</label><textarea id="support-message" maxlength="1000" rows="4" placeholder="Что случилось и как это повторить?"></textarea><details class="support-details"><summary>Технические сведения</summary><p>Краткая диагностика поможет разобраться с ошибкой. Она сжимается в код JC1 и автоматически добавляется в текст обращения. Кодирование не скрывает данные.</p><textarea id="diagnostics-preview" readonly rows="7" aria-label="Журнал диагностики"></textarea><div class="dialog-actions"><button type="button" id="diagnostics-clear">Очистить</button></div></details><p class="support-disclosure">В письмо войдут сообщение и код диагностики браузера. Файлы прикладывать не нужно. Письмо отправляете вы.</p><div class="dialog-actions"><a id="support-email" class="primary support-email" role="button" aria-disabled="true">Открыть письмо</a><button type="button" id="support-copy" disabled>Скопировать обращение</button></div><p id="diagnostics-status" role="status"></p><textarea id="support-copy-text" readonly rows="7" aria-label="Текст обращения" hidden></textarea></form>`);

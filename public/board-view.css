@@ -117,11 +117,30 @@ footer { flex-wrap: wrap; }
   .header-actions { gap: 12px; }
 }
 
+@media (max-width: 600px) {
+  :root:not(.board-expanded) .game-controls {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 6px;
+  }
+  :root:not(.board-expanded) .game-controls button { grid-column: span 2; }
+  :root:not(.board-expanded) .game-controls .collapse-board,
+  :root:not(.board-expanded) .game-controls .support-toggle {
+    grid-column: span 5;
+    flex-direction: row;
+    gap: 8px;
+    min-height: 42px;
+    border-left: 0;
+    border-top: 1px solid #d4c6ad;
+  }
+  .game-controls .collapse-board small,
+  .game-controls .support-toggle small { font-size: 11px; }
+}
+
 @media (max-width: 600px) and (orientation: portrait) {
   .board-expanded .game {
     --expanded-board-width: min(calc(100vw - 24px), calc((100dvh - 176px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 7 / 9));
     grid-template-columns: var(--expanded-board-width);
-    grid-template-rows: 38px auto 38px 54px;
+    grid-template-rows: 38px auto 38px 98px;
     gap: 6px;
     padding: 10px;
     padding-top: max(10px, env(safe-area-inset-top));
@@ -132,14 +151,26 @@ footer { flex-wrap: wrap; }
     grid-column: 1;
     grid-row: 4;
     align-self: stretch;
-    flex-direction: row;
-    gap: 2px;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 6px;
     padding: 3px;
   }
   .game-controls button { flex: 1; min-height: 44px; padding: 3px 1px; }
   .game-controls button small { font-size: 8px; }
   .game-controls button > span { font-size: 20px; }
-  .board-expanded .game-controls .collapse-board { border-top: 0; border-left: 1px solid #d4c6ad; }
+  .board-expanded .game-controls button { grid-column: span 2; }
+  .board-expanded .game-controls .collapse-board,
+  .board-expanded .game-controls .support-toggle {
+    grid-column: span 6;
+    flex-direction: row;
+    gap: 8px;
+    min-height: 40px;
+    border-left: 0;
+    border-top: 1px solid #d4c6ad;
+  }
+  .game-controls .collapse-board small,
+  .game-controls .support-toggle small { font-size: 11px; }
   .expanded-status { display: none; }
 }
 
@@ -170,7 +201,7 @@ footer { flex-wrap: wrap; }
 @media (max-width: 600px) and (orientation: portrait) {
   .turn { margin-left: 4%; margin-right: 4%; }
   .board-expanded .game {
-    --expanded-board-width: min(100vw, calc((100dvh - 156px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 7 / 9));
+    --expanded-board-width: min(100vw, calc((100dvh - 200px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 7 / 9));
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
   }

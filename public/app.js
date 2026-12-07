@@ -17,6 +17,7 @@ import {BOT_SEARCH_VERSION,reportDraft,saveReportDraft,sendBotReport} from './bo
 import {gameRecord,readArchive,storeRecord,downloadRecord} from './game-records.js';
 import {getBoardTheme} from './themes/index.js';
 import {translate,translateMarkup,animalCopy,dateLocale} from './i18n.js';
+window.jungleChessStartup?.stage('app-init');
 document.documentElement.dataset.boardTheme||='classic';
 const $=id=>document.getElementById(id),names={blue:'Жёлтые',red:'Красные'};
 const turnArrow='<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 16 16 4M4 4H16V16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -370,7 +371,9 @@ $('dialog').addEventListener('close',()=>{
   if(!onlineMode)history.replaceState(null,'',`${location.pathname}?rules=${gameRules(state).id}${botMode?'&difficulty='+difficulty:''}&theme=${document.documentElement.dataset.boardTheme}`);
   queueMicrotask(()=>runBot());
 });
+window.jungleChessStartup?.stage('board-render');
 render();
+window.jungleChessStartup?.stage('controls');
 setupWaterMotion();
 setupBoardView();
 setupMusic();

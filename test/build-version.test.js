@@ -21,7 +21,8 @@ test('built pages, styles and the full module graph share the same commit',async
     const html=await readFile('dist/'+name,'utf8');
     assert.ok(html.includes(`<code>${build.version}</code>`));
     assert.ok(html.includes(`commit/${build.commit}`));
-    assert.ok(html.indexOf('/startup.js')<html.indexOf('/language.js'));
+    assert.ok(html.indexOf('/startup.js')<html.indexOf('/bootstrap.js'));
+    assert.doesNotMatch(html,/<script type="module"/);
     assert.doesNotMatch(html,/__BUILD_/);
   }
   const scan=async path=>{

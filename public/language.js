@@ -23,4 +23,4 @@ function setupLanguage(){
   const header=document.querySelector('header');
   (header.querySelector('.header-actions')||header).append(control);
 }
-if(document.readyState==='complete')setupLanguage();else document.addEventListener('DOMContentLoaded',setupLanguage,{once:true});
+if(document.readyState!=='loading')setupLanguage();else document.addEventListener('DOMContentLoaded',setupLanguage,{once:true});

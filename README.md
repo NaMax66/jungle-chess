@@ -30,7 +30,7 @@ On iPad/iPhone, the expanded board stays inside the page to avoid the browser’
 
 The footer on every page shows the short Git commit and links to its full commit. `npm run build` stamps HTML, CSS/JS URLs, module imports and the bot Worker with the same build version. Local uncommitted changes add `-local`; the source server refreshes the stamp on page requests. Source archives without Git metadata can set `BUILD_COMMIT` to the full commit hash. Support codes include the loaded page version and commit.
 
-A standalone classic `startup.js` captures startup errors before game modules load. If loading fails, a reload/support notice and an independent RU/EN support form remain available; compressed diagnostics do not depend on the engine or i18n module. Only bounded error metadata is retained.
+A standalone classic `startup.js` captures startup errors before game modules load. If loading fails, a reload/support notice and an independent RU/EN support form remain available; compressed diagnostics do not depend on the engine or i18n module. Only bounded error metadata is retained. A classic end-of-body bootstrap catches dynamic import rejections explicitly; its eight-second watchdog starts before DOMContentLoaded. An early-opened support form waits for completion or timeout, then snapshots the updated result rather than sending an empty loading report. Diagnostics include the startup stage, elapsed time and up to six local JS resource basenames/statuses/durations, without URLs.
 
 ## GitHub → Cloudflare
 

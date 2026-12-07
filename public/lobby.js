@@ -1,5 +1,6 @@
 import {rulesets} from './rulesets.js';
 import {setupDragDiagnostics} from './drag-diagnostics.js';
+window.jungleChessStartup?.stage('lobby-init');
 setupDragDiagnostics();
 const rules=document.getElementById('lobby-rules');
 const difficulty=document.getElementById('lobby-difficulty');
