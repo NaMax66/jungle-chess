@@ -33,6 +33,7 @@ test('repeated JS errors use a counter and only eight distinct locations are ret
   for(let line=1;line<=9;line++)log.recordError({kind:'error',name:'Error',line});
   assert.equal(log.errors().length,8);assert.equal(log.errors()[0].line,2);
   log.clear();assert.deepEqual(log.errors(),[]);
+  log.recordError({kind:'error',name:'TypeError',count:25});assert.equal(log.errors()[0].count,25);
 });
 
 test('error and rejection handlers retain a source location without exposing messages, stacks or rejected values',()=>{

@@ -4,6 +4,8 @@ import {preferredLanguage,translate,animalCopy,terrainCopy,themeCopy} from '../p
 import classic from '../public/themes/classic.js';
 import winter from '../public/themes/winter.js';
 import {resolveRules} from '../public/rulesets.js';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
 
 test('language preference accepts only supported languages and works without browser storage',()=>{
   const storage={getItem:()=> 'en'},blocked={getItem:()=>{throw new Error('blocked');}};
@@ -34,9 +36,20 @@ test('dynamic game labels, results, error text and Chinese symbols translate wit
 });
 
 test('support entry points and form labels follow the selected language',()=>{
+  assert.equal(translate('Версия','en'),'Version');assert.equal(translate('Версия','ru'),'Версия');
   for(const [ru,en] of [['Поддержка','Support'],['Связаться с поддержкой','Contact support'],['Сообщение','Message'],['Технические сведения','Technical details'],['Скопировать обращение','Copy support request']]){
     assert.equal(translate(ru,'en'),en);assert.equal(translate(ru,'ru'),ru);
   }
+});
+
+test('translation initializes when WebKit-style RegExp lookbehind is unavailable',async()=>{
+  const source=(await readFile(new URL('../public/i18n.js',import.meta.url),'utf8')).split('export function translate(')[0]
+    .replace(/^import .*;\s*/,'').replace(/export /g,'');
+  function LegacyRegExp(pattern,flags){if(String(pattern).includes('(?<'))throw new SyntaxError('Unsupported lookbehind');return new RegExp(pattern,flags);}
+  const context={RegExp:LegacyRegExp,URLSearchParams,strings:{'Красные':'Red','Новая партия':'New game'}};
+  assert.doesNotThrow(()=>vm.runInNewContext(source,context));
+  assert.equal(translate('СуперКрасные и Красные_тест','en'),'СуперКрасные и Красные_тест');
+  assert.equal(translate('(Красные), Красные!','en'),'(Red), Red!');
 });
 test('every animal and terrain card has English copy and translated themes preserve assets and sources',()=>{
   for(const id of ['rat','cat','dog','wolf','leopard','tiger','lion','elephant']){

@@ -10,3 +10,4 @@ const update=()=>{
   document.getElementById('play-bot').href=`/bot/?rules=${rulesId}&difficulty=${difficulty.value}`;
 };
 rules.addEventListener('change',update);difficulty.addEventListener('change',update);update();
+window.jungleChessStartup?.ready();

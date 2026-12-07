@@ -28,6 +28,10 @@ Same-device play lives at `/local/` (`public/local/index.html`), with its own Ru
 
 On iPad/iPhone, the expanded board stays inside the page to avoid the browser’s swipe-to-exit fullscreen gesture. Touch movement on the board blocks native scrolling; ordinary scrolling outside the board remains available. View changes cancel active drags and movement animations, and an animation timeout prevents a missing browser completion event from locking play.
 
+The footer on every page shows the short Git commit and links to its full commit. `npm run build` stamps HTML, CSS/JS URLs, module imports and the bot Worker with the same build version. Local uncommitted changes add `-local`; the source server refreshes the stamp on page requests. Source archives without Git metadata can set `BUILD_COMMIT` to the full commit hash. Support codes include the loaded page version and commit.
+
+A standalone classic `startup.js` captures startup errors before game modules load. If loading fails, a reload/support notice and an independent RU/EN support form remain available; compressed diagnostics do not depend on the engine or i18n module. Only bounded error metadata is retained.
+
 ## GitHub → Cloudflare
 
 Workflow: changes → local review at http://localhost:8080 → owner approval → checks → commit → push to `main`. Changes stay local until approved, avoiding a wait for Cloudflare publishing on every iteration. The owner configures the repository connection and domain. Direct deployment from the local environment is not used.

@@ -3,6 +3,7 @@ import {terrainIcon,riverMarkup,setupWaterMotion} from './terrain-art.js';
 import {snapshotPieces,animatePieces} from './piece-motion.js';
 import {setupPieceDrag} from './piece-drag.js';
 import {setupDragDiagnostics} from './drag-diagnostics.js';
+import {createGameId} from './game-id.js';
 import './vendor/interact-1.10.29.min.js';
 import {setupBoardView} from './board-view.js';
 import {terrainEntries,terrainGuideIcon,terrainGuideMarkup} from './terrain-guide.js';
@@ -26,7 +27,7 @@ const key=botMode?'jungle-chess-bot-v1':'jungle-chess-v1';
 const query=new URLSearchParams(location.search);
 const requestedRules=rulesets[query.get('rules')]?query.get('rules'):'battle';
 const requestedDifficulty=levels[query.get('difficulty')]?query.get('difficulty'):'medium';
-const freshMeta=()=>({id:crypto.randomUUID(),createdAt:new Date().toISOString()});
+const freshMeta=()=>({id:createGameId(),createdAt:new Date().toISOString()});
 let state=initial(requestedRules),selected=null,flipped=false,undo=[],difficulty=requestedDifficulty,meta=freshMeta(),weights=baseline;
 let animating=false,thinking=false,botError=false,botEpoch=0,loaded=false;
 let pieceDrag=null;
@@ -478,3 +479,4 @@ if(onlineMode){
   $('online-retry').onclick=startOnline;
   startOnline();
 }
+window.jungleChessStartup?.ready();

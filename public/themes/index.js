@@ -6,5 +6,5 @@ import {themeCopy} from '../i18n.js';
 // classic cultural copy: jade seals and wooden pits may not match their art.
 export const boardThemes={classic,winter};
 export function getBoardTheme(id='classic'){
-  return Object.hasOwn(boardThemes,id)?themeCopy(boardThemes[id]):null;
+  return Object.prototype.hasOwnProperty.call(boardThemes,id)?themeCopy(boardThemes[id]):null;
 }

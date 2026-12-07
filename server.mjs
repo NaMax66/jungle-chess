@@ -1,6 +1,7 @@
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,relative,isAbsolute} from 'node:path';
+import {readBuildVersion,stampVersion} from './scripts/build-version.mjs';
 
 const root=resolve(process.argv.includes('--dist')?'dist':'public');
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.json':'application/json; charset=utf-8'};
@@ -24,7 +25,8 @@ const server=http.createServer(async(req,res)=>{
     const path=resolve(root,'.'+pathname+(pathname.endsWith('/')?'index.html':''));
     const within=relative(root,path);
     if(within.startsWith('..')||isAbsolute(within)){res.writeHead(403).end();return;}
-    const body=await readFile(path);
+    let body=await readFile(path);
+    if(root===resolve('public')&&(extname(path)==='.html'||path===resolve(root,'startup.js')))body=stampVersion(body.toString('utf8'),readBuildVersion());
     res.setHeader('Content-Type',types[extname(path)]||'application/octet-stream');
     res.setHeader('Cache-Control','no-cache');
     res.end(req.method==='HEAD'?undefined:body);

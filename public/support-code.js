@@ -16,7 +16,7 @@ async function readLimited(stream,limit){
 export async function encodeSupportReport(report){
   const times=[...(report.events||[]).map(e=>e.ms),...(report.errors||[]).map(e=>e.ms)].filter(Number.isFinite);
   const base=times.length?Math.min(...times):0;
-  const environment=pick(report.environment||{},['mode','theme','language','browser','expanded','nativeFullscreen','animating']);
+  const environment=pick(report.environment||{},['mode','theme','language','version','commit','startup','secureContext','browser','expanded','nativeFullscreen','animating']);
   if(report.environment?.viewport)environment.viewport=pick(report.environment.viewport,['width','height','dpr']);
   const payload={v:1,t:base,environment,
     events:(report.events||[]).map(e=>({...pick(e,eventKeys),...(Number.isFinite(e.ms)?{dt:e.ms-base}:{})})),

@@ -1,4 +1,6 @@
 // UI copy only. Rules snapshots, saved games, Chinese artwork and source URLs stay unchanged.
+// Injected into the standalone early-start script during build/local serving.
+export const startupStrings={failed:'The game could not load. Reload the page or contact support.',reload:'Reload page',support:'Contact support',close:'Close',message:'Message',open:'Open email draft',copy:'Copy support request',preparing:'Preparing diagnostics…',copied:'Request copied. Email it to support@selfkit.org.',manual:'Copy the selected text and email it to support@selfkit.org.',long:'Copy the request and paste it into your email.',details:'Diagnostic code:',intro:'The game did not load.',disclosure:'A draft will open in your mail app. You confirm sending it.'};
 export const animalNotes={
   elephant:{intro:'The strongest piece on the board. It can capture any animal, but must still watch out for the little rat.',ability:'Moves one square on land. In Battle of Beasts, elephants and rats can capture each other. A rat can also capture an elephant from water onto land.',historyTitle:'How to weigh an elephant',history:'In a Chinese tale, young Cao Chong solved a problem that puzzled the adults: how could they weigh an enormous elephant without enormous scales? He led it onto a boat and marked the waterline. After the elephant stepped off, stones were loaded until the boat reached the same mark. Weighing the stones revealed the weight of the elephant.',sourceLabel:'Cao Chong weighs an elephant — University of Michigan translation ↗'},
   lion:{intro:'A powerful hunter that can cross the river quickly and threaten distant squares.',ability:'Captures animals of strength 7 or lower. Like the tiger, it jumps straight across the river in either direction. Any rat in the water along its path blocks the jump. It can capture an eligible enemy on the landing square.',historyTitle:'A visitor from Samarkand',history:'Lions are not native to China, yet became famous stone guardians of entrances. In 635, a real lion arrived as a gift to the Chinese emperor from Samarkand. According to the Minneapolis Institute of Art, seeing a living lion changed the sculptors’ work: their lions became more natural, powerful and lively. A pair of eighth-century guardians survives in the museum collection.',sourceLabel:'Guardian lion and the imperial gift — Minneapolis Institute of Art ↗'},
@@ -28,6 +30,7 @@ export const themeStories={
 };
 
 export const strings={
+  'Версия':'Version',
   'Скопировать обращение':'Copy support request',
   'Текст обращения':'Support request text',
   'Код диагностики:':'Diagnostic code:',

@@ -14,13 +14,19 @@ export const language=preferredLanguage(storage,globalThis.location?.search||'',
 export const dateLocale=language==='en'?'en-GB':'ru-RU';
 const cyrillic=/[А-Яа-яЁё]/;
 const escape=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-const phrases=new RegExp(Object.keys(strings).sort((a,b)=>b.length-a.length).map(key=>/^[\p{L}\p{N}]+$/u.test(key)?`(?<![\\p{L}\\p{N}_])${escape(key)}(?![\\p{L}\\p{N}_])`:escape(key)).join('|'),'gu');
+// Check word boundaries in the callback: constructing lookbehind expressions
+// can abort the entire module graph on older WebKit, even in Russian mode.
+const phrases=new RegExp(Object.keys(strings).sort((a,b)=>b.length-a.length).map(escape).join('|'),'gu');
+const singleWord=/^[\p{L}\p{N}]+$/u,wordCharacter=/[\p{L}\p{N}_]/u;
 export function translate(value,locale=language){
   const text=String(value);
   if(locale!=='en'||!cyrillic.test(text))return text;
   const trimmed=text.trim();
-  if(Object.hasOwn(strings,trimmed))return text.replace(trimmed,strings[trimmed]);
-  return text.replace(/Ход (\d+)/g,'Turn $1').replace(phrases,match=>strings[match]);
+  if(Object.prototype.hasOwnProperty.call(strings,trimmed))return text.replace(trimmed,strings[trimmed]);
+  return text.replace(/Ход (\d+)/g,'Turn $1').replace(phrases,(match,offset,source)=>{
+    if(singleWord.test(match)&&(wordCharacter.test(source[offset-1]||'')||wordCharacter.test(source[offset+match.length]||'')))return match;
+    return strings[match];
+  });
 }
 const attributes=['aria-label','aria-description','title','alt','placeholder'];
 export function translateDOM(root,locale=language){

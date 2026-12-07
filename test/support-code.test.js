@@ -9,7 +9,7 @@ const report=()=>({schemaVersion:1,environment:{mode:'local',language:'ru',brows
   errors:[{ms:1700000000001,lastMs:1700000000050,kind:'error',name:'TypeError',file:'app.js',line:42,count:3}]});
 
 test('JC1 uses standard gzip/Base64url and round-trips times, unicode and errors',async()=>{
-  const data=report();data.environment.theme='Зимняя';
+  const data=report();data.environment.theme='Зимняя';data.environment.version='abcdef0';data.environment.commit='abcdef0'.repeat(5)+'abcde';
   const code=await encodeSupportReport(data);
   assert.match(code,/^JC1:[\w-]+$/);
   const raw=JSON.parse(gunzipSync(Buffer.from(code.slice(4),'base64url')).toString());
