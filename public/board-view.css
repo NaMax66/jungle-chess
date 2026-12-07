@@ -12,6 +12,7 @@ footer { flex-wrap: wrap; }
 .music-credit { flex-basis: 100%; margin-top: 12px; font-size: 9px; line-height: 1.8; letter-spacing: 0; }
 .music-credit a { color: inherit; text-underline-offset: 3px; }
 .intro .actions, .intro > .new-game, aside > .resign { display: none; }
+.game { container: game-board / inline-size; }
 .game-controls {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -86,7 +87,7 @@ footer { flex-wrap: wrap; }
   min-width: 0;
   min-height: 54px;
   padding: 7px 4px;
-  border: 1px solid transparent;
+  border: 1px solid #d4c6ad;
   border-radius: 3px;
   background: transparent;
   color: var(--ink);
@@ -100,8 +101,6 @@ footer { flex-wrap: wrap; }
 .board-expanded .game-controls .panel-music { display: flex; }
 .game-controls .panel-music[aria-pressed=true] { color: var(--red); border-color: var(--red); background: #dfb44626; }
 .game-controls .panel-music[data-state=loading] { opacity: .6; }
-.game-controls .collapse-board { border-left: 1px solid #d4c6ad; }
-.board-expanded .game-controls .collapse-board { border-left: 0; border-top: 1px solid #d4c6ad; }
 .expanded-status {
   padding: 7px 2px 11px;
   border-bottom: 1px solid #d4c6ad;
@@ -117,7 +116,8 @@ footer { flex-wrap: wrap; }
   .header-actions { gap: 12px; }
 }
 
-@media (max-width: 600px) {
+/* The board can occupy a narrow column inside a wide tablet viewport. */
+@container game-board (max-width: 600px) {
   :root:not(.board-expanded) .game-controls {
     grid-template-columns: repeat(10, minmax(0, 1fr));
     gap: 6px;
@@ -129,11 +129,9 @@ footer { flex-wrap: wrap; }
     flex-direction: row;
     gap: 8px;
     min-height: 42px;
-    border-left: 0;
-    border-top: 1px solid #d4c6ad;
   }
-  .game-controls .collapse-board small,
-  .game-controls .support-toggle small { font-size: 11px; }
+  :root:not(.board-expanded) .game-controls .collapse-board small,
+  :root:not(.board-expanded) .game-controls .support-toggle small { font-size: 11px; }
 }
 
 @media (max-width: 600px) and (orientation: portrait) {
@@ -166,8 +164,6 @@ footer { flex-wrap: wrap; }
     flex-direction: row;
     gap: 8px;
     min-height: 40px;
-    border-left: 0;
-    border-top: 1px solid #d4c6ad;
   }
   .game-controls .collapse-board small,
   .game-controls .support-toggle small { font-size: 11px; }
