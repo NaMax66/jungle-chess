@@ -4,6 +4,8 @@
 
 ## Local development
 
+Spread two fingers to expand the board from normal view. Both touches must begin inside the board and remain within it; the distance must grow by at least 18% and 24 CSS pixels, starting at least 40 pixels apart. Pinch-in, rotation and gestures on an already expanded board do nothing. `public/board-expand-gesture.js` uses interact.js normalized touch events, including Safari fallback, independently of piece dragging. A second touch cancels a held piece, and trailing clicks are suppressed so the shortcut cannot commit a move. Collapse remains a button/Escape action.
+
 One shared controls panel serves normal and expanded views. In normal view, a CSS container query measures the game column (`.game`), rather than the browser window: at 600 CSS pixels or less, the five game actions occupy the first row, with wide Expand and Support buttons below. This also covers a narrow board beside the introduction on iPad. Expanded view uses a side panel on larger screens and two rows below the board on portrait screens up to 600 pixels wide, including the music control. All controls share the same complete, thin border and interaction styling; New game retains its prominent dark background. Layout styles live in `public/board-view.css`.
 
 Select pieces by clicking or drag them with a mouse, touch or pen. Dragging shows a floating piece and highlights the destination square; an unavailable square has a dashed outline. Releasing outside a legal destination leaves the position unchanged. On touchscreens, the piece copy is raised above the finger. The gesture is cancelled when the position, turn or board orientation changes, on focus loss, or on Escape. `public/piece-drag.js` uses the same move validation and execution path as clicking.

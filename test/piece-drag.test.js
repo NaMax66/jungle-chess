@@ -141,6 +141,13 @@ test('library taps retain click selection and touch cancellation never makes a m
   assert.equal(f.drops.length,0);assert.equal(f.body.children.length,0);assert.equal(f.token.style.opacity,'');
 });
 
+test('a second library touch cancels a piece drag and blocks its trailing click',()=>{
+  const f=libraryInput();f.input('down');f.input('start',{clientX:70,clientY:70});
+  f.input('down',{pointerId:10});f.input('end');
+  assert.equal(f.drops.length,0);assert.equal(f.body.children.length,0);
+  assert.equal(f.token.style.opacity,'');assert.equal(f.fire(f.board,'click').prevented,true);
+});
+
 test('board blocks text selection and long-press menus without blocking ordinary taps',()=>{
   const f=fixture();assert.equal(f.fire(f.board,'selectstart').prevented,true);
   assert.equal(f.fire(f.board,'contextmenu').prevented,true);

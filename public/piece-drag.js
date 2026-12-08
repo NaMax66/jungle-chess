@@ -88,7 +88,7 @@ export function setupPieceDrag({board,getState,isFlipped,canDrag,getMoves,onPick
     if(target)onDrop({id,...target,rect});
   }
   function down(event){
-    if(gesture){if(event.pointerId!==gesture.pointerId)cancel();return;}
+    if(gesture){if(event.pointerId!==gesture.pointerId){suppressClick=true;cancel();}return;}
     suppressClick=false;
     if(event.isPrimary===false||(event.button!=null&&event.button!==0))return;
     const token=event.target.closest('[data-piece-id]'),cell=token?.closest('.cell');

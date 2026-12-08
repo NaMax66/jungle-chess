@@ -1,4 +1,5 @@
 import {translate,translateMarkup} from './i18n.js';
+import {setupBoardExpandGesture} from './board-expand-gesture.js';
 export function usesPageFullscreen({userAgent='',platform='',maxTouchPoints=0}={}){
   // iPadOS may identify itself as a desktop Mac. Keep its large board inside
   // the page so the browser's swipe-to-exit gesture cannot intercept pieces.
@@ -85,6 +86,7 @@ export function setupBoardView() {
     }
   };
   toggle.addEventListener('click', () => expanded ? collapse() : enter(toggle));
+  setupBoardExpandGesture({board:document.getElementById('board'),interact:window.interact,isExpanded:()=>expanded,onExpand:()=>enter(toggle)});
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && ownsFullscreen) {
       ownsFullscreen = false;
